@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../responsive.dart';
 import '../theme.dart';
 import 'common.dart';
+import 'nazzour_chat.dart';
 
 class _Tab {
   const _Tab(this.path, this.label, this.icon, this.activeIcon);
@@ -32,6 +33,9 @@ class AppShell extends StatelessWidget {
   /// صفحات من غير شريط سفلي
   static const _bare = {'/read', '/login'};
 
+  /// صفحات من غير نظّور (القارئ شاشة كاملة)
+  static const _noNazzour = {'/read'};
+
   @override
   Widget build(BuildContext context) {
     final app = context.app;
@@ -45,10 +49,17 @@ class AppShell extends StatelessWidget {
       child: Column(
         children: [
           Expanded(
-            child: ShellInfo(
-              bottomBar: barMode,
-              // الشريط فيه SafeArea لوحده، فبنشيل الحشو السفلي من الصفحة عشان ميتحسبش مرتين
-              child: MediaQuery.removePadding(context: context, removeBottom: showBar, child: child),
+            // الصفحة دايمًا أول عنصر في الـStack، ونظّور فوقها (الشجرة ثابتة برضه)
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                ShellInfo(
+                  bottomBar: barMode,
+                  // الشريط فيه SafeArea لوحده، فبنشيل الحشو السفلي من الصفحة عشان ميتحسبش مرتين
+                  child: MediaQuery.removePadding(context: context, removeBottom: showBar, child: child),
+                ),
+                if (!_noNazzour.contains(path)) Positioned.fill(child: NazzourLayer(bottomInset: showBar ? 0 : MediaQuery.paddingOf(context).bottom)),
+              ],
             ),
           ),
           if (showBar) _BottomBar(pal: app.pal, path: path, unread: app.unread),
