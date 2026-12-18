@@ -1,0 +1,18 @@
+# لو بتستخدم Supabase CLI: ضيف الأقسام دي في supabase/config.toml بتاعك.
+# confirm و unsubscribe بيتفتحوا من لينك في الإيميل (من غير تسجيل دخول)،
+# و notify بيتنادى من Database Webhook وبيتحمي بـ WEBHOOK_SECRET بدل الـJWT.
+# subscribe و push-register بيتنادوا من التطبيق بالـanon key (JWT مفعّل) وعليهم حدود طلبات.
+[functions.subscribe]
+verify_jwt = true
+
+[functions.push-register]
+verify_jwt = true
+
+[functions.confirm]
+verify_jwt = false
+
+[functions.unsubscribe]
+verify_jwt = false
+
+[functions.notify]
+verify_jwt = false

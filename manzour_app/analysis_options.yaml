@@ -1,0 +1,10 @@
+# إعدادات الـanalyzer. شلت سطر include بتاع flutter_lints لأن الحزمة مش موجودة في pubspec.yaml
+# (ده كان سبب التحذير include_file_not_found). لو عايز قواعد flutter_lints ارجع ضيفها:
+#   flutter pub add --dev flutter_lints
+# وبعدها رجّع السطر:  include: package:flutter_lints/flutter.yaml
+analyzer:
+  exclude:
+    - build/**
+    - android/**
+    - web/**
+    - windows/**

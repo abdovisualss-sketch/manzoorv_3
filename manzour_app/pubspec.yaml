@@ -1,0 +1,60 @@
+name: manzour_app
+description: مجلة منظور — العدد الأول (موقع + قارئ + أنشطة + حساب + إعدادات + إشعارات واشتراك بالإيميل) كتطبيق Flutter واحد للويب والموبايل والديسكتوب.
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.3.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  material_ui: ^1.0.0          # Material بقت package مستقلة (بدل package:flutter/material.dart)
+  shared_preferences: ^2.2.0   # تذكّر الثيم والحساب وآخر صفحة وصلتلها والأنشطة المضافة
+  url_launcher: ^6.2.0         # فتح/تنزيل الـPDF على الويب
+  path_provider: ^2.1.0        # ملف مؤقت للـPDF على الموبايل والديسكتوب
+  open_filex: ^4.4.0           # فتح الـPDF بتطبيق الجهاز
+  cryptography: ^2.7.0         # PBKDF2 لتشفير كلمة السر (نفس خوارزمية النسخة القديمة)
+  supabase_flutter: ^2.5.0     # قاعدة البيانات والحسابات والإشعارات اللحظية (بتشتغل بس لما تمرّر مفاتيح Supabase)
+  firebase_core: ^4.2.0        # إشعارات الجهاز وهو مقفول (FCM): بتشتغل بس لما تمرّر مفاتيح Firebase
+  firebase_messaging: ^16.0.4
+  file_picker: ^13.4.1
+  page_flip_view: ^0.5.2
+  image_picker: ^1.2.4
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/images/
+    - assets/images/team/
+    # صفحات الأعداد في القارئ: كل عدد جديد بيتضاف هنا (tools/pdf_to_pages.py بيقولك إزاي)
+    - assets/downloads/
+  fonts:
+    - family: Thmanyah
+      fonts:
+        - asset: assets/fonts/thmanyah-400.ttf
+          weight: 400
+        - asset: assets/fonts/thmanyah-500.ttf
+          weight: 500
+        - asset: assets/fonts/thmanyah-700.ttf
+          weight: 700
+        - asset: assets/fonts/thmanyah-900.ttf
+          weight: 900
+    # Poppins مقصوص على الحروف والأرقام اللاتينية بس (زي unicode-range في الموقع)
+    - family: Poppins
+      fonts:
+        - asset: assets/fonts/poppins-400.ttf
+          weight: 400
+        - asset: assets/fonts/poppins-500.ttf
+          weight: 500
+        - asset: assets/fonts/poppins-700.ttf
+          weight: 700
+    - family: Panorama
+      fonts:
+        - asset: assets/fonts/panorama-naskh.ttf
