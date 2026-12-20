@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../data/content.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../widgets/glossary_text.dart';
 import '../widgets/fx.dart';
 import '../widgets/page_hero.dart';
 
@@ -39,7 +40,7 @@ class _Why extends StatelessWidget {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(t, style: headStyle(pal.fg, 26.4, height: 1.45)),
               const SizedBox(height: 6),
-              Text(body, style: bodyStyle(pal.fg, 17.6)),
+              GlossaryText(body, style: bodyStyle(pal.fg, 17.6)),
             ]),
           ),
         );

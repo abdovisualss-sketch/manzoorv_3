@@ -8,6 +8,7 @@ import 'dart:typed_data';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data/content.dart';
+import '../data/glossary.dart';
 
 /// اشتراك الإيميل: أنهي أنواع تتبعتلك
 class Subscription {
@@ -196,6 +197,17 @@ abstract class Backend {
   /// حذف معتقد: اللي اتضاف من الأدمن بيتمسح، واللي جوه الكود بيتخبّى (وبيرجّع صف الإخفاء)
   Future<Myth?> deleteMyth(Myth m);
 
+  /// مصطلحات القاموس اللي اتضافت من المشرف أو الرئيس (غير اللي جوه kGlossary). القراءة للكل.
+  Future<List<GlossaryTerm>> glossaryTerms();
+
+  /// حفظ مصطلح: جديد (id فاضي) أو تعديل. newImage = صورة جديدة، removeImage = شيل الصورة.
+  /// المشرف والرئيس بس (سياسة RLS في backend/admin_glossary.sql)، ومتاح مع Supabase بس.
+  /// أكواد الخطأ: type | size | forbidden | unsupported | unknown
+  Future<GlossaryTerm> saveGlossaryTerm(GlossaryTerm t, {UploadFile? newImage, bool removeImage = false});
+
+  /// حذف مصطلح اتضاف من الأدمن (والصورة بتاعته). المشرف والرئيس بس.
+  Future<void> deleteGlossaryTerm(GlossaryTerm t);
+
   /// الرئيس بس: كل الحسابات المسجّلة (الرئيس الأول بعدين الأحدث). متاح مع Supabase بس.
   /// الصلاحية بتتفحص في قاعدة البيانات (backend/admin_users.sql) مش في التطبيق.
   Future<List<ManagedUser>> listUsers();
@@ -305,6 +317,16 @@ class LocalBackend implements Backend {
 
   @override
   Future<Myth?> deleteMyth(Myth m) async => throw const BackendException('unsupported');
+
+  // مصطلحات القاموس المضافة برضو محتاجة سيرفر (الصور بتتخزّن في Storage)
+  @override
+  Future<List<GlossaryTerm>> glossaryTerms() async => const [];
+
+  @override
+  Future<GlossaryTerm> saveGlossaryTerm(GlossaryTerm t, {UploadFile? newImage, bool removeImage = false}) async => throw const BackendException('unsupported');
+
+  @override
+  Future<void> deleteGlossaryTerm(GlossaryTerm t) async => throw const BackendException('unsupported');
 
   // الحسابات الحقيقية محتاجة سيرفر: في الوضع المحلي مفيش مستخدمين نديرهم
   @override

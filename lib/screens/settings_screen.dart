@@ -62,6 +62,7 @@ class SettingsScreen extends StatelessWidget {
         const SizedBox(height: 12),
         NSwitchRow(title: 'تباين عالٍ', subtitle: 'ألوان أوضح للنص والأزرار', value: app.hc, onChanged: app.setHc),
         NSwitchRow(title: 'تقليل الحركة', subtitle: 'بيوقّف الحركات والانتقالات', value: app.reduceMotion, onChanged: app.setReduceMotion),
+        if (app.soundAvailable) NSwitchRow(title: 'صوت تقليب الصفحات', subtitle: 'صوت ورقة بتتقلّب وانت بتقرأ العدد', value: app.soundOn, onChanged: app.setSoundOn),
         AnimatedBuilder(
           animation: NazzourChat.instance,
           builder: (context, _) {

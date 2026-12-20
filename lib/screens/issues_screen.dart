@@ -289,7 +289,10 @@ class _IssueBookScreenState extends State<IssueBookScreen> {
                               reverse: true,
                               spread: spread,
                               itemCount: total,
-                              onPageChanged: (p) => setState(() => _page = p),
+                              onPageChanged: (p) {
+                                if (p != _page) context.app.flipSound(); // صوت ورقة بتتقلّب
+                                setState(() => _page = p);
+                              },
                               itemBuilder: (c, i) => PdfPageView(document: document, pageNumber: i + 1, alignment: Alignment.center),
                             ),
                           ),

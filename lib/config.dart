@@ -58,4 +58,13 @@ const kWindowsFile = 'Manzour-Setup.exe';
 //   الويندوز:  http://localhost:54322/auth          (التطبيق بيفتح سيرفر محلي صغير على البورت ده يستقبل رد جوجل/فيسبوك)
 //   الويب:     عنوان موقعك نفسه (مثلًا https://manzour.online) + http://localhost:* وقت التجربة
 const kMobileRedirect = 'manzour://login-callback';
+
+// ---------- جوجل جوه التطبيق من غير متصفح (أندرويد وآيفون) ----------
+// بدل ما الزرار يفتح Chrome، بتظهر نافذة اختيار حساب جوجل بتاعة الجهاز نفسها، والدخول بيتم جوه التطبيق.
+// الصق هنا الـWeb client ID (نفس اللي حاطه في Supabase ← Authentication ← Providers ← Google ← Client ID).
+// فاضي = الزرار بيرجع يفتح المتصفح زي الأول (فمفيش حاجة بتتكسر قبل ما تظبط الإعداد).
+// الخطوات كاملة في backend/GOOGLE_IN_APP_LOGIN.md. ملحوظة: Client ID مش سر، بيتحط في التطبيق عادي.
+const _defaultGoogleWebClientId = '';
+const kGoogleWebClientId = String.fromEnvironment('GOOGLE_WEB_CLIENT_ID', defaultValue: _defaultGoogleWebClientId);
+const kGoogleIosClientId = String.fromEnvironment('GOOGLE_IOS_CLIENT_ID', defaultValue: ''); // للآيفون بس
 const kDesktopRedirectPort = 54322;

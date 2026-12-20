@@ -10,6 +10,7 @@ import '../services/hero_store.dart';
 import '../services/pdf.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../widgets/glossary_text.dart';
 import '../widgets/fx.dart';
 import '../widgets/hero_editor.dart';
 
@@ -585,7 +586,7 @@ class _Wider extends StatelessWidget {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(t, style: headStyle(pal.fg, 26.4, height: 1.45)),
               const SizedBox(height: 6),
-              Text(body, style: bodyStyle(pal.fg, 17.6)),
+              GlossaryText(body, style: bodyStyle(pal.fg, 17.6)),
             ]),
           ),
         );

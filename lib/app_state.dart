@@ -8,8 +8,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'data/content.dart';
+import 'data/glossary.dart';
 import 'config.dart';
 import 'services/backend.dart';
+import 'services/page_sound.dart';
 import 'services/push.dart';
 import 'theme.dart';
 
@@ -236,6 +238,7 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
         _fontPct = (prefs.getDouble(_fontKey) ?? 100).clamp(85, 140).toDouble(),
         _hc = prefs.getBool(_hcKey) ?? false,
         _reduce = prefs.getBool(_reduceKey) ?? false,
+        _soundOn = prefs.getBool(_soundKey) ?? true,
         _notifyOn = prefs.getBool(_notifyKey) ?? true,
         _muted = (prefs.getStringList(_mutedKey) ?? const <String>[]).toSet(),
         _readIds = (prefs.getStringList(_readKey) ?? const <String>[]).toSet(),
@@ -262,7 +265,7 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
   /// main.dart بيظبطها: بتفتح صفحة لما المستخدم يدوس على إشعار جهاز
   void Function(String? route, int? issue)? onOpen;
 
-  static const _themeKey = 'manzour-theme', _fontKey = 'manzour-font', _hcKey = 'manzour-hc', _reduceKey = 'manzour-reduce';
+  static const _themeKey = 'manzour-theme', _fontKey = 'manzour-font', _hcKey = 'manzour-hc', _reduceKey = 'manzour-reduce', _soundKey = 'manzour-sound';
   static const _notifyKey = 'manzour-notify', _mutedKey = 'manzour-muted', _readKey = 'manzour-read-notices', _subKey = 'manzour-sub';
   static const _pushKey = 'manzour-push', _pushTokKey = 'manzour-push-token';
 
@@ -343,6 +346,23 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
     _pal = Pal.of(_dark, _hc);
     prefs.setBool(_hcKey, v);
     notifyListeners();
+  }
+
+  // صوت تقليب الصفحات (الموقع بس لحد دلوقتي): شغّال من الأول، والقارئ والإعدادات فيهم زرار يقفله
+  bool _soundOn;
+  bool get soundOn => _soundOn;
+  bool get soundAvailable => kPageSoundSupported; // false خارج الموقع: الزرار بيتخفى
+
+  void setSoundOn(bool v) {
+    _soundOn = v;
+    prefs.setBool(_soundKey, v);
+    if (v) playPageFlip(); // معاينة فورية لما يشغّله
+    notifyListeners();
+  }
+
+  /// بيتنادى مع كل تقليب صفحة في القارئ
+  void flipSound() {
+    if (_soundOn) playPageFlip();
   }
 
   void setReduceMotion(bool v) {
@@ -546,6 +566,28 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
     notifyListeners();
   }
 
+  // ---------- قاموس منظور ----------
+  /// إضافة وتعديل وحذف المصطلحات وصورها: المشرف والرئيس بس (الرئيس بيتحسب مشرف)، ومحتاج سيرفر (Supabase).
+  /// ده للعرض بس، والتحقق الحقيقي في قاعدة البيانات (backend/admin_glossary.sql).
+  bool get canManageGlossary => backend.remote && canPublish;
+
+  /// مصطلحات الكود + اللي اتضافت من الأدمن
+  List<GlossaryTerm> get glossary => allGlossary;
+
+  Future<void> saveGlossaryTerm(GlossaryTerm t, {UploadFile? newImage, bool removeImage = false}) async {
+    final saved = await backend.saveGlossaryTerm(t, newImage: newImage, removeImage: removeImage);
+    final cur = customGlossary;
+    final i = cur.indexWhere((x) => x.id == saved.id);
+    setCustomGlossary(i < 0 ? [...cur, saved] : ([...cur]..[i] = saved));
+    notifyListeners();
+  }
+
+  Future<void> deleteGlossaryTerm(GlossaryTerm t) async {
+    await backend.deleteGlossaryTerm(t);
+    setCustomGlossary([for (final x in customGlossary) if (x.id != t.id) x]);
+    notifyListeners();
+  }
+
   // ---------- الإشعارات ----------
   List<Notice> get notices => List.unmodifiable(_notices);
   bool get notifyOn => _notifyOn;
@@ -634,6 +676,9 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
         ..clear()
         ..addAll(ms);
     } catch (_) {} // لو جدول myths لسه ما اتعملش (admin_myths.sql) بنكمّل بمعتقدات الكود
+    try {
+      setCustomGlossary(await backend.glossaryTerms().timeout(const Duration(seconds: 8)));
+    } catch (_) {} // لو جدول glossary_terms لسه ما اتعملش (admin_glossary.sql) بنكمّل بمصطلحات الكود
     await refreshReleases();
     notifyListeners();
     _live ??= backend.liveNotices().listen(receive, onError: (_) {});

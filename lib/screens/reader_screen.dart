@@ -79,6 +79,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
       _i = n;
       _z = 0;
     });
+    context.app.flipSound(); // صوت ورقة بتتقلّب (لو مش مقفول)
     _afterGo(false);
   }
 
@@ -236,6 +237,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
         IconCircle(icon: Icons.zoom_out, label: 'تصغير', size: 40, onTap: _z == 0 ? null : () => _zoom(_z - 1)),
         IconCircle(icon: Icons.zoom_in, label: 'تكبير', size: 40, onTap: _z == 3 ? null : () => _zoom(_z + 1)),
         if (_canFs) IconCircle(icon: _fs ? Icons.fullscreen_exit : Icons.fullscreen, label: 'ملء الشاشة', size: 40, onTap: _toggleFs),
+        if (context.app.soundAvailable) IconCircle(icon: context.app.soundOn ? Icons.volume_up_outlined : Icons.volume_off_outlined, label: context.app.soundOn ? 'إيقاف صوت التقليب' : 'تشغيل صوت التقليب', size: 40, selected: context.app.soundOn, onTap: () => context.app.setSoundOn(!context.app.soundOn)),
         IconCircle(icon: Icons.grid_view, label: 'إظهار/إخفاء الصور المصغرة', size: 40, selected: _thumbs, onTap: () => setState(() => _thumbs = !_thumbs)),
         if (_issue.pdf != null) NBtn(label: 'نزّل PDF', icon: Icons.file_download_outlined, kind: BtnKind.yellow, small: true, onTap: () => downloadIssue(context, _issue)),
       ]),

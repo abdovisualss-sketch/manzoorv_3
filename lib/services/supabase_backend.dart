@@ -7,6 +7,7 @@ import 'package:supabase_flutter/supabase_flutter.dart' as sb;
 
 import '../app_state.dart';
 import '../data/content.dart';
+import '../data/glossary.dart';
 import 'backend.dart';
 import 'social_io.dart' if (dart.library.js_interop) 'social_web.dart';
 
@@ -467,6 +468,108 @@ class SupabaseBackend implements Backend {
           .select();
       if (rows.isEmpty) throw const BackendException('forbidden');
       return Myth.fromRow(Map<String, dynamic>.from(rows.first));
+    } on BackendException {
+      rethrow;
+    } catch (e) {
+      throw BackendException(_denied(e) ? 'forbidden' : 'unknown');
+    }
+  }
+
+  // ---------- مصطلحات القاموس ----------
+  // الجدول (glossary_terms) والـbucket (glossary) وسياساتهم في backend/admin_glossary.sql:
+  // القراءة للكل، والكتابة للمشرف والرئيس بس (التحقق جوه قاعدة البيانات مش في التطبيق).
+  @override
+  Future<List<GlossaryTerm>> glossaryTerms() async {
+    final rows = await _client.from('glossary_terms').select().order('created_at', ascending: true);
+    return [for (final r in rows) GlossaryTerm.fromRow(Map<String, dynamic>.from(r))];
+  }
+
+  static const _glossaryImageMax = 10 * 1024 * 1024;
+
+  /// اسم الملف جوه الـbucket من رابط الصورة العام (عشان نمسح الصورة القديمة لما تتبدّل أو المصطلح يتحذف)
+  String? _glossaryPath(String? url) {
+    if (url == null) return null;
+    const marker = '/object/public/glossary/';
+    final i = url.indexOf(marker);
+    if (i < 0) return null;
+    return Uri.decodeComponent(url.substring(i + marker.length).split('?').first);
+  }
+
+  Future<void> _dropGlossaryImage(String? url) async {
+    final path = _glossaryPath(url);
+    if (path == null) return;
+    try {
+      await _client.storage.from('glossary').remove([path]);
+    } catch (_) {} // لو ما اتمسحتش مش مشكلة، مجرد ملف زيادة
+  }
+
+  // جديد (id فاضي) = insert، وتعديل = update بالـid.
+  // لو الحساب مش مشرف، Supabase بيرجّع صفر صفوف من غير error، فبنتأكد إن صف اتحفظ فعلًا.
+  @override
+  Future<GlossaryTerm> saveGlossaryTerm(GlossaryTerm t, {UploadFile? newImage, bool removeImage = false}) async {
+    String? ext, mime;
+    if (newImage != null) {
+      switch (newImage.ext) {
+        case 'jpg' || 'jpeg':
+          ext = 'jpg';
+          mime = 'image/jpeg';
+        case 'png':
+          ext = 'png';
+          mime = 'image/png';
+        case 'webp':
+          ext = 'webp';
+          mime = 'image/webp';
+        default:
+          throw const BackendException('type');
+      }
+      if (newImage.bytes.lengthInBytes > _glossaryImageMax) throw const BackendException('size');
+    }
+    final store = _client.storage.from('glossary');
+    final old = t.imageUrl != null && t.imageUrl!.startsWith('https://') ? t.imageUrl : null;
+    String? url = removeImage ? null : old;
+    String? uploaded;
+    try {
+      if (newImage != null) {
+        final path = 'terms/${DateTime.now().microsecondsSinceEpoch}.$ext';
+        await store.uploadBinary(path, newImage.bytes, fileOptions: sb.FileOptions(contentType: mime));
+        uploaded = store.getPublicUrl(path);
+        url = uploaded;
+      }
+      final row = <String, dynamic>{
+        'term': t.term,
+        'english': t.english,
+        'group_key': t.group.name,
+        'short': t.short,
+        'body': t.body,
+        'example': t.example,
+        'aliases': t.aliases,
+        'image_url': url,
+        'image_alt': url == null ? null : t.imageAlt,
+        'updated_at': DateTime.now().toUtc().toIso8601String(),
+      };
+      final List<Map<String, dynamic>> saved;
+      if (t.custom && t.id.isNotEmpty) {
+        saved = await _client.from('glossary_terms').update(row).eq('id', t.id).select();
+      } else {
+        saved = await _client.from('glossary_terms').insert(row).select();
+      }
+      if (saved.isEmpty) throw const BackendException('forbidden');
+      if (old != null && old != url) await _dropGlossaryImage(old); // الصورة القديمة اتبدّلت أو اتشالت
+      return GlossaryTerm.fromRow(Map<String, dynamic>.from(saved.first));
+    } catch (e) {
+      if (uploaded != null) await _dropGlossaryImage(uploaded); // الحفظ فشل، فمنسيبش الصورة الجديدة يتيمة
+      if (e is BackendException) rethrow;
+      throw BackendException(_denied(e) ? 'forbidden' : 'unknown');
+    }
+  }
+
+  @override
+  Future<void> deleteGlossaryTerm(GlossaryTerm t) async {
+    try {
+      if (!t.custom || t.id.isEmpty) throw const BackendException('builtin');
+      final rows = await _client.from('glossary_terms').delete().eq('id', t.id).select('id');
+      if (rows.isEmpty) throw const BackendException('forbidden');
+      await _dropGlossaryImage(t.imageUrl);
     } on BackendException {
       rethrow;
     } catch (e) {

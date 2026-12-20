@@ -13,6 +13,7 @@ import '../responsive.dart';
 import '../services/pdf.dart';
 import '../theme.dart';
 import 'fx.dart';
+import 'glossary_text.dart';
 import 'subscribe.dart';
 
 extension Ctx on BuildContext {
@@ -72,6 +73,7 @@ String routeForPage(String page) => switch (page) {
       'settings' => '/settings',
       'notifications' => '/notifications',
       'users' => '/users',
+      'glossary' => '/glossary',
       _ => '/',
     };
 
@@ -434,7 +436,8 @@ class Prose extends StatelessWidget {
         alignment: AlignmentDirectional.centerStart,
         child: ConstrainedBox(
           constraints: BoxConstraints(maxWidth: maxWidth),
-          child: Text.rich(TextSpan(text: spans == null ? text : null, children: spans, style: bodyStyle(color ?? pal.fg, base, w: w))),
+          // المصطلحات اللي في القاموس (الإتاحة الرقمية، التوحد…) بتتنقّط وتتفتح بالضغط
+          child: GlossaryRich(TextSpan(text: spans == null ? text : null, children: spans, style: bodyStyle(color ?? pal.fg, base, w: w))),
         ),
       ),
     );
@@ -606,6 +609,9 @@ const _settingsItem = _NavItem('الإعدادات', 'settings', '/settings');
 // صفحة التنزيل: في صف الهيدر لما العرض يكفي (١٢٨٠+)، وفي القائمة المنسدلة والفوتر وقائمة الحساب دايمًا
 const _downloadItem = _NavItem('حمّل التطبيق', 'download', '/download');
 
+// قاموس منظور: في صف الهيدر لما العرض يكفي (١٢٨٠+)، وفي القائمة المنسدلة والفوتر دايمًا
+const _glossaryItem = _NavItem('قاموس منظور', 'glossary', '/glossary');
+
 class SiteHeader extends StatefulWidget {
   const SiteHeader({super.key, required this.page, this.progress, this.onSection});
   final String page;
@@ -635,7 +641,7 @@ class _SiteHeaderState extends State<SiteHeader> {
     final wideNav = w >= 1000, compact = w <= 760;
     // على الموبايل الجرس والحساب في الشريط السفلي، فمنكرّرهمش هنا والقائمة بتشيل الصفحات اللي فيه
     final tabs = ShellInfo.bottomBarOf(context);
-    final menuItems = tabs ? [for (final it in _navItems) if (!const {'home', 'issues', 'activities'}.contains(it.page)) it, _downloadItem, _settingsItem] : <_NavItem>[..._navItems, _downloadItem];
+    final menuItems = tabs ? [for (final it in _navItems) if (!const {'home', 'issues', 'activities'}.contains(it.page)) it, _glossaryItem, _downloadItem, _settingsItem] : <_NavItem>[..._navItems, _glossaryItem, _downloadItem];
     final top = MediaQuery.of(context).padding.top;
     // الوضع الفاتح: زجاج شفاف بنص غامق. باقي الأوضاع: أخضر غامق بنص كريمي زي ما كان
     final glass = pal.glass;
@@ -697,7 +703,7 @@ class _SiteHeaderState extends State<SiteHeader> {
                       logo,
                       const Spacer(),
                       if (wideNav) ...[
-                        Row(children: [for (final it in <_NavItem>[..._navItems, if (w >= 1280) _downloadItem]) navLink(it)]),
+                        Row(children: [for (final it in <_NavItem>[..._navItems, if (w >= 1280) ...[_glossaryItem, _downloadItem]]) navLink(it)]),
                         const SizedBox(width: 14),
                       ],
                       tools,
@@ -974,6 +980,7 @@ class SiteFooter extends StatelessWidget {
           link('خدعوك فقالوا', () => goTo(context, '/myths')),
           link('الأعداد', () => goTo(context, '/issues')),
           link('الأنشطة', () => goTo(context, '/activities')),
+          link('قاموس منظور', () => goTo(context, '/glossary')),
           link('حمّل التطبيق', () => goTo(context, '/download')),
           link('فريق العمل', () => goTo(context, '/team')),
           link('الإشعارات', () => goTo(context, '/notifications')),
