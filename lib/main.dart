@@ -18,6 +18,7 @@ import 'screens/profile_screen.dart';
 import 'screens/reader_screen.dart';
 import 'screens/settings_screen.dart';
 import 'screens/subscribed_screen.dart';
+import 'screens/users_screen.dart';
 import 'screens/team_screen.dart';
 import 'screens/why_screen.dart';
 import 'services/backend.dart';
@@ -95,7 +96,7 @@ class ManzourApp extends StatelessWidget {
       };
 
   /// المسارات المعروفة (أي حاجة غيرها بتفتح الرئيسية، فالشريط بيعتبرها «/»)
-  static const _known = {'/', '/login', '/read', '/why', '/myths', '/team', '/issues', '/activities', '/download', '/profile', '/settings', '/notifications', '/subscribed'};
+  static const _known = {'/', '/login', '/read', '/why', '/myths', '/team', '/issues', '/activities', '/download', '/profile', '/settings', '/notifications', '/subscribed', '/users'};
 
   Route<void> _route(RouteSettings s) {
     // الاسم ممكن يجي معاه باراميترات (من لينكات الإيميل): /subscribed?s=confirmed
@@ -124,6 +125,8 @@ class ManzourApp extends StatelessWidget {
         page = const SettingsScreen();
       case '/notifications':
         page = const NotificationsScreen();
+      case '/users':
+        page = const UsersScreen();
       case '/subscribed':
         page = SubscribedScreen(status: uri.queryParameters['s'] ?? 'confirmed');
       default:

@@ -71,7 +71,65 @@ class IssueUpload {
   final UploadFile? cover;
 }
 
+/// رتبة الحساب: owner = الرئيس (واحد بس، بيتحدد من SQL)، admin = مشرف، user = قارئ عادي
+enum UserRole { owner, admin, user }
+
+/// حساب مسجّل في التطبيق، بيشوفه الرئيس بس في صفحة «إدارة المستخدمين»
+class ManagedUser {
+  const ManagedUser({
+    required this.id,
+    required this.email,
+    required this.name,
+    required this.role,
+    this.avatarUrl,
+    this.provider = 'email',
+    this.createdAt,
+    this.lastSignInAt,
+    this.confirmed = true,
+  });
+  final String id, email, name, provider;
+  final String? avatarUrl;
+  final UserRole role;
+  final DateTime? createdAt, lastSignInAt;
+  final bool confirmed; // الإيميل اتأكّد ولا لسه
+
+  bool get isOwner => role == UserRole.owner;
+  bool get isAdmin => role == UserRole.admin || role == UserRole.owner;
+
+  ManagedUser withRole(UserRole r) => ManagedUser(
+        id: id,
+        email: email,
+        name: name,
+        role: r,
+        avatarUrl: avatarUrl,
+        provider: provider,
+        createdAt: createdAt,
+        lastSignInAt: lastSignInAt,
+        confirmed: confirmed,
+      );
+
+  factory ManagedUser.fromRow(Map<String, dynamic> r) {
+    DateTime? dt(Object? v) => v == null ? null : DateTime.tryParse(v.toString())?.toLocal();
+    return ManagedUser(
+      id: r['id'].toString(),
+      email: (r['email'] ?? '').toString(),
+      name: (r['name'] ?? '').toString(),
+      avatarUrl: r['avatar_url'] as String?,
+      provider: (r['provider'] ?? 'email').toString(),
+      createdAt: dt(r['created_at']),
+      lastSignInAt: dt(r['last_sign_in_at']),
+      confirmed: r['confirmed'] != false,
+      role: switch (r['role']) {
+        'owner' => UserRole.owner,
+        'admin' => UserRole.admin,
+        _ => UserRole.user,
+      },
+    );
+  }
+}
+
 /// خطأ نقدر نشرحه للمشرف. الأكواد: type | size | forbidden | builtin | unsupported | pdf | unknown
+/// وفي إدارة المستخدمين كمان: self (على نفسك) | owner (على الرئيس) | notfound | in_use (الحساب مرتبط ببيانات)
 class BackendException implements Exception {
   const BackendException(this.code);
   final String code;
@@ -121,6 +179,16 @@ abstract class Backend {
 
   /// حذف معتقد: اللي اتضاف من الأدمن بيتمسح، واللي جوه الكود بيتخبّى (وبيرجّع صف الإخفاء)
   Future<Myth?> deleteMyth(Myth m);
+
+  /// الرئيس بس: كل الحسابات المسجّلة (الرئيس الأول بعدين الأحدث). متاح مع Supabase بس.
+  /// الصلاحية بتتفحص في قاعدة البيانات (backend/admin_users.sql) مش في التطبيق.
+  Future<List<ManagedUser>> listUsers();
+
+  /// الرئيس بس: خلّي حساب مشرف (admin = true) أو شيل منه الإشراف (false). مينفعش على نفسه ولا على الرئيس.
+  Future<void> setUserAdmin(String id, bool admin);
+
+  /// الرئيس بس: حذف حساب نهائيًا. مينفعش على نفسه ولا على الرئيس.
+  Future<void> deleteUser(String id);
 
   /// بيرجّع الحالة: active أو pending (لازم تأكيد من الإيميل)
   Future<String> subscribe(Subscription s);
@@ -214,6 +282,16 @@ class LocalBackend implements Backend {
 
   @override
   Future<Myth?> deleteMyth(Myth m) async => throw const BackendException('unsupported');
+
+  // الحسابات الحقيقية محتاجة سيرفر: في الوضع المحلي مفيش مستخدمين نديرهم
+  @override
+  Future<List<ManagedUser>> listUsers() async => throw const BackendException('unsupported');
+
+  @override
+  Future<void> setUserAdmin(String id, bool admin) async => throw const BackendException('unsupported');
+
+  @override
+  Future<void> deleteUser(String id) async => throw const BackendException('unsupported');
 
   // من غير سيرفر مفيش إيميل بيتبعت: الاشتراك بيتسجّل على الجهاز بس (AppController بيحفظه)
   @override

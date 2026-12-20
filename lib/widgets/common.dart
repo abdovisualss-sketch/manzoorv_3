@@ -71,6 +71,7 @@ String routeForPage(String page) => switch (page) {
       'profile' => '/profile',
       'settings' => '/settings',
       'notifications' => '/notifications',
+      'users' => '/users',
       _ => '/',
     };
 
@@ -876,6 +877,7 @@ class _Acct extends StatelessWidget {
         item('notifications', Icons.notifications_none, 'الإشعارات'),
         item('download', Icons.file_download_outlined, 'حمّل التطبيق'),
         item('settings', Icons.settings_outlined, 'الإعدادات'),
+        if (app.isOwner) item('users', Icons.groups_outlined, 'إدارة المستخدمين'),
         if (u != null)
           PopupMenuItem<String>(
             value: 'out',
@@ -903,7 +905,7 @@ class _Acct extends StatelessWidget {
   Widget build(BuildContext context) {
     final pal = context.pal;
     final u = context.app.user;
-    final current = const {'profile', 'login', 'settings'}.contains(page);
+    final current = const {'profile', 'login', 'settings', 'users'}.contains(page);
     return Tap(
       onTap: () => _menu(context),
       label: u == null ? 'حسابي: تسجيل الدخول' : 'حسابي: ${u.name}',

@@ -25,7 +25,9 @@ class SupabaseAuthService implements AuthService {
     // الاسم اللي المستخدم غيّره بإيده (name) له الأولوية، وبعده اسم حساب جوجل / فيسبوك (full_name).
     // فيسبوك ساعات مابيبعتش إيميل (لو الحساب برقم موبايل)، فعندنا اسم بديل.
     final name = str('name') ?? str('full_name') ?? (email.isNotEmpty ? email.split('@').first : 'قارئ منظور');
-    return AuthUser(name: name, email: email, isAdmin: u.appMetadata['role'] == 'admin', avatarUrl: str('avatar_url'));
+    // الرئيس: app_metadata.owner = true (بيتحط من SQL بس: backend/admin_users.sql). وهو كمان role=admin فصلاحيات النشر زي ما هي.
+    final owner = u.appMetadata['owner'] == true;
+    return AuthUser(name: name, email: email, isAdmin: owner || u.appMetadata['role'] == 'admin', isOwner: owner, avatarUrl: str('avatar_url'));
   }
 
   @override
@@ -469,6 +471,50 @@ class SupabaseBackend implements Backend {
       rethrow;
     } catch (e) {
       throw BackendException(_denied(e) ? 'forbidden' : 'unknown');
+    }
+  }
+
+  // ---------- إدارة المستخدمين (الرئيس بس) ----------
+  // كل حاجة بتعدّي على دوال في قاعدة البيانات (backend/admin_users.sql) وهي اللي بتتأكد إن اللي بينفّذ هو الرئيس،
+  // فالحماية مش في التطبيق: أي حد غير الرئيس بياخد forbidden حتى لو نادى الدالة بإيده.
+  BackendException _userError(Object e) {
+    if (e is sb.PostgrestException) {
+      final m = '${e.message}'.toLowerCase();
+      if (e.code == '42501' || m.contains('forbidden')) return const BackendException('forbidden');
+      for (final c in const ['self', 'owner', 'notfound', 'in_use']) {
+        if (m.contains(c)) return BackendException(c);
+      }
+      // الدالة لسه متعملتش (admin_users.sql ما اتشغّلش)
+      if (e.code == 'PGRST202' || e.code == '42883') return const BackendException('unsupported');
+    }
+    return const BackendException('unknown');
+  }
+
+  @override
+  Future<List<ManagedUser>> listUsers() async {
+    try {
+      final rows = await _client.rpc('admin_list_users') as List;
+      return [for (final r in rows) ManagedUser.fromRow(Map<String, dynamic>.from(r as Map))];
+    } catch (e) {
+      throw _userError(e);
+    }
+  }
+
+  @override
+  Future<void> setUserAdmin(String id, bool admin) async {
+    try {
+      await _client.rpc('admin_set_role', params: {'target': id, 'make_admin': admin});
+    } catch (e) {
+      throw _userError(e);
+    }
+  }
+
+  @override
+  Future<void> deleteUser(String id) async {
+    try {
+      await _client.rpc('admin_delete_user', params: {'target': id});
+    } catch (e) {
+      throw _userError(e);
     }
   }
 

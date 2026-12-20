@@ -206,7 +206,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
       title: 'بياناتي',
       icon: Icons.badge_outlined,
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        if (u.isAdmin)
+        if (app.isOwner)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 14),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('الرئيس: بتنشر وبتدير المستخدمين (تشوف المسجّلين، تخلّي حد مشرف، وتحذف حسابات)', style: bodyStyle(pal.link, 15, w: FontWeight.w700, height: 1.6)),
+              const SizedBox(height: 10),
+              NBtn(label: 'إدارة المستخدمين', icon: Icons.groups_outlined, kind: BtnKind.yellow, small: true, onTap: () => goTo(context, '/users')),
+            ]),
+          )
+        else if (u.isAdmin)
           Padding(
             padding: const EdgeInsets.only(bottom: 14),
             child: Text('مشرف: تقدر تنشر أنشطة وأعداد', style: bodyStyle(pal.link, 15, w: FontWeight.w700, height: 1.6)),
@@ -315,6 +324,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           name: u.name,
           email: u.email,
           isAdmin: u.isAdmin,
+          isOwner: app.isOwner,
           subLabel: sub == null ? 'مش مشترك بالإيميل' : (sub.status == 'pending' ? 'اشتراك مستني التأكيد' : 'مشترك بالإيميل'),
           unread: app.unread,
           avatarBytes: _localAvatarBytes,
@@ -336,6 +346,7 @@ class _ProfileHeader extends StatelessWidget {
     required this.name,
     required this.email,
     required this.isAdmin,
+    this.isOwner = false,
     required this.subLabel,
     required this.unread,
     required this.onPickAvatar,
@@ -345,7 +356,7 @@ class _ProfileHeader extends StatelessWidget {
   });
 
   final String name, email, subLabel;
-  final bool isAdmin, busyAvatar;
+  final bool isAdmin, isOwner, busyAvatar;
   final int unread;
   final Uint8List? avatarBytes;
   final String? avatarMsg;
@@ -445,7 +456,7 @@ class _ProfileHeader extends StatelessWidget {
       Rise(
         index: 3,
         child: Wrap(spacing: 10, runSpacing: 10, children: [
-          if (isAdmin) const _Pill(Icons.verified_outlined, 'مشرف'),
+          if (isOwner) const _Pill(Icons.workspace_premium_outlined, 'الرئيس') else if (isAdmin) const _Pill(Icons.verified_outlined, 'مشرف'),
           _Pill(Icons.mark_email_read_outlined, subLabel),
           if (unread > 0) _Pill(Icons.notifications_active_outlined, '${arNum(unread)} إشعار جديد'),
         ]),

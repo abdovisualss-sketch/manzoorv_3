@@ -20,9 +20,10 @@ import 'theme.dart';
 // لما تمرّر SUPABASE_URL وSUPABASE_ANON_KEY (شوف lib/config.dart). باقي التطبيق بيشتغل زي ما هو.
 
 class AuthUser {
-  const AuthUser({required this.name, required this.email, this.isAdmin = false, this.avatarUrl});
+  const AuthUser({required this.name, required this.email, this.isAdmin = false, this.isOwner = false, this.avatarUrl});
   final String name, email;
   final bool isAdmin; // مشرف (بينشر أعداد وأنشطة): بييجي من app_metadata.role في Supabase
+  final bool isOwner; // الرئيس: واحد بس بيدير المستخدمين، بييجي من app_metadata.owner (SQL: backend/admin_users.sql)
   /// صورة الحساب: رابط https (Supabase Storage) أو data:image/png;base64 لو الحساب محلي. null = مفيش صورة (بنعرض الحرف الأول).
   final String? avatarUrl;
   Map<String, dynamic> toJson() => {'name': name, 'email': email};
@@ -368,6 +369,14 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
     if (u == null) return false;
     return u.isAdmin;
   }
+
+  /// الرئيس بس (إيميل واحد): بيشوف المسجّلين، يخلّي حد أدمن، ويحذف حسابات. محتاج سيرفر (Supabase).
+  /// ده للعرض بس، والتحقق الحقيقي في قاعدة البيانات عند كل طلب.
+  bool get isOwner => backend.remote && (user?.isOwner ?? false);
+
+  Future<List<ManagedUser>> loadUsers() => backend.listUsers();
+  Future<void> setUserAdmin(String id, bool admin) => backend.setUserAdmin(id, admin);
+  Future<void> deleteUser(String id) => backend.deleteUser(id);
 
   void refreshUser() {
     notifyListeners();
