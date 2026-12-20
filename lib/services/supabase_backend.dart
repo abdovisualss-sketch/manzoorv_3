@@ -8,6 +8,7 @@ import 'package:supabase_flutter/supabase_flutter.dart' as sb;
 import '../app_state.dart';
 import '../data/content.dart';
 import 'backend.dart';
+import 'social_io.dart' if (dart.library.js_interop) 'social_web.dart';
 
 sb.SupabaseClient get _client => sb.Supabase.instance.client;
 
@@ -15,10 +16,16 @@ class SupabaseAuthService implements AuthService {
   AuthUser? _map(sb.User? u) {
     if (u == null) return null;
     final email = u.email ?? '';
-    final raw = u.userMetadata?['name'];
-    final name = raw is String && raw.trim().isNotEmpty ? raw.trim() : email.split('@').first;
-    final av = u.userMetadata?['avatar_url'];
-    return AuthUser(name: name, email: email, isAdmin: u.appMetadata['role'] == 'admin', avatarUrl: av is String && av.isNotEmpty ? av : null);
+    final meta = u.userMetadata ?? const <String, dynamic>{};
+    String? str(String k) {
+      final v = meta[k];
+      return v is String && v.trim().isNotEmpty ? v.trim() : null;
+    }
+
+    // الاسم اللي المستخدم غيّره بإيده (name) له الأولوية، وبعده اسم حساب جوجل / فيسبوك (full_name).
+    // فيسبوك ساعات مابيبعتش إيميل (لو الحساب برقم موبايل)، فعندنا اسم بديل.
+    final name = str('name') ?? str('full_name') ?? (email.isNotEmpty ? email.split('@').first : 'قارئ منظور');
+    return AuthUser(name: name, email: email, isAdmin: u.appMetadata['role'] == 'admin', avatarUrl: str('avatar_url'));
   }
 
   @override
@@ -27,6 +34,18 @@ class SupabaseAuthService implements AuthService {
   bool get isLocal => false;
   @override
   bool get canReset => true;
+  @override
+  bool get canSocial => true;
+
+  // جوجل وفيسبوك عن طريق Supabase OAuth. الجلسة بتوصل بعدين (changes)، وعلى الويب بعد رجوع الصفحة
+  @override
+  Future<void> signInWithProvider(SocialProvider provider) async {
+    try {
+      await startOAuth(provider == SocialProvider.google ? sb.OAuthProvider.google : sb.OAuthProvider.facebook);
+    } catch (_) {
+      throw const AuthException('social');
+    }
+  }
 
   // Supabase بيحفظ الجلسة لوحده، فخيار «خليني مسجّل» مش بيفرق هنا
   @override
@@ -346,7 +365,7 @@ class SupabaseBackend implements Backend {
     }
   }
 
-  // ---------- معتقدات «خدعوك فقالوا» ----------
+  // ---------- معتقدات «خدعولك فقالوا» ----------
   // الجدول والـbucket (اسمه myths) وسياساتهم في backend/admin_myths.sql: القراءة للكل، والكتابة للمشرف بس.
   @override
   Future<List<Myth>> myths() async {

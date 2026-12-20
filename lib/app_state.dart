@@ -29,7 +29,7 @@ class AuthUser {
   factory AuthUser.fromJson(Map<String, dynamic> j) => AuthUser(name: j['name'] as String, email: j['email'] as String);
 }
 
-/// أكواد الأخطاء: invalid | exists | unavailable | storage | confirm | unconfirmed | unknown
+/// أكواد الأخطاء: invalid | exists | unavailable | storage | confirm | unconfirmed | social | unknown
 class AuthException implements Exception {
   const AuthException(this.code);
   final String code;
@@ -37,10 +37,20 @@ class AuthException implements Exception {
   String toString() => 'AuthException($code)';
 }
 
+/// مزوّدو تسجيل الدخول الاجتماعي المدعومين
+enum SocialProvider { google, facebook }
+
 abstract class AuthService {
   AuthUser? get current;
   bool get isLocal;
   bool get canReset;
+
+  /// هل الدخول بجوجل / فيسبوك متاح (Supabase بس؛ المحلي لأ)
+  bool get canSocial;
+
+  /// بيفتح جوجل أو فيسبوك. على الويب الصفحة بتروح وترجع، وعلى الموبايل والكمبيوتر الجلسة بتوصل بعد ما المتصفح يرجع
+  /// (عن طريق `changes`). لو حصلت مشكلة بيرمي AuthException('social').
+  Future<void> signInWithProvider(SocialProvider provider);
   Future<AuthUser> signUp({required String name, required String email, required String password, required bool remember});
   Future<AuthUser> signIn({required String email, required String password, required bool remember});
   Future<void> signOut();
@@ -78,6 +88,10 @@ class LocalAuthService implements AuthService {
   bool get isLocal => true;
   @override
   bool get canReset => false; // لو الـbackend بتاعك بيدعم استرجاع كلمة السر خليها true
+  @override
+  bool get canSocial => false; // جوجل وفيسبوك محتاجين Supabase
+  @override
+  Future<void> signInWithProvider(SocialProvider provider) async => throw const AuthException('unavailable');
 
   String _norm(String e) => e.trim().toLowerCase();
 
@@ -268,8 +282,8 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
 
   static ThemeChoice _initialMode(SharedPreferences p) => switch (p.getString(_themeKey)) {
         'dark' => ThemeChoice.dark,
-        'system' => ThemeChoice.system,
-        _ => ThemeChoice.light, // الافتراضي: فاتح (لو المستخدم لسه ما اختارش)
+        'light' => ThemeChoice.light,
+        _ => ThemeChoice.system,
       };
 
   bool _resolveDark() => _mode == ThemeChoice.system ? ui.PlatformDispatcher.instance.platformBrightness == Brightness.dark : _mode == ThemeChoice.dark;
@@ -460,7 +474,7 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
     notifyListeners();
   }
 
-  // ---------- معتقدات «خدعوك فقالوا» ----------
+  // ---------- معتقدات «خدعولك فقالوا» ----------
   final List<Myth> _dynMyths = []; // معتقدات اتضافت أو اتعدّلت أو اتخبّت من الأدمن (من قاعدة البيانات)
 
   /// إضافة وتعديل وحذف المعتقدات والصور للمشرف بس، ومحتاج سيرفر (Supabase)

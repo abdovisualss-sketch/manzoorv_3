@@ -7,6 +7,7 @@ import '../data/content.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/fx.dart';
+import '../widgets/social_buttons.dart';
 
 final _emailRe = RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]{2,}$');
 
@@ -44,6 +45,8 @@ class LoginScreen extends StatefulWidget {
 class _LoginScreenState extends State<LoginScreen> {
   bool _signup = false, _busy = false, _rememberL = true, _rememberS = true;
   String? _doneTitle, _msg, _msgKind, _msgLink;
+  SocialProvider? _socialBusy; // جوجل أو فيسبوك بيتفتح دلوقتي
+  bool _socialPending = false; // مستنيين الجلسة ترجع من المتصفح (موبايل وكمبيوتر)
   int _strength = -1;
 
   final _lEmail = TextEditingController(), _lPass = TextEditingController();
@@ -51,6 +54,18 @@ class _LoginScreenState extends State<LoginScreen> {
   final _kLEmail = GlobalKey<AuthFieldState>(), _kLPass = GlobalKey<AuthFieldState>();
   final _kSName = GlobalKey<AuthFieldState>(), _kSEmail = GlobalKey<AuthFieldState>(), _kSPass = GlobalKey<AuthFieldState>(), _kSPass2 = GlobalKey<AuthFieldState>();
   final _shakeL = GlobalKey<ShakeState>(), _shakeS = GlobalKey<ShakeState>();
+
+  // على الموبايل والكمبيوتر الجلسة بتوصل بعد ما المتصفح يرجع: أول ما الحساب يظهر نعرض الترحيب ونكمّل
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_socialPending && !_busy && _doneTitle == null && context.app.user != null) {
+      _socialPending = false;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _finishSocial();
+      });
+    }
+  }
 
   @override
   void dispose() {
@@ -89,6 +104,7 @@ class _LoginScreenState extends State<LoginScreen> {
   Future<void> _run(Future<AuthUser> Function() f, String title, GlobalKey<ShakeState> shake) async {
     final app = context.app;
     final reduce = context.reduceMotion;
+    _socialPending = false;
     setState(() {
       _busy = true;
       _msg = null;
@@ -112,6 +128,50 @@ class _LoginScreenState extends State<LoginScreen> {
       });
       shake.currentState?.shake();
     }
+  }
+
+  Future<void> _social(SocialProvider p) async {
+    if (_busy || _socialBusy != null) return;
+    final auth = context.app.auth;
+    setState(() {
+      _socialBusy = p;
+      _socialPending = true;
+      _msg = null;
+    });
+    var failed = false;
+    try {
+      await auth.signInWithProvider(p);
+    } catch (_) {
+      failed = true;
+    }
+    if (!mounted) return;
+    setState(() {
+      _socialBusy = null;
+      if (failed) {
+        _socialPending = false;
+        _msg = p == SocialProvider.google ? 'ماتمش تسجيل الدخول بجوجل. جرّب تاني.' : 'ماتمش تسجيل الدخول بفيسبوك. جرّب تاني.';
+        _msgKind = 'bad';
+        _msgLink = null;
+      }
+    });
+    if (failed) {
+      (_signup ? _shakeS : _shakeL).currentState?.shake();
+    } else if (_socialPending && context.app.user != null) {
+      // على الكمبيوتر الجلسة بتوصل قبل ما الدالة ترجع
+      _socialPending = false;
+      _finishSocial();
+    }
+  }
+
+  Future<void> _finishSocial() async {
+    final app = context.app;
+    final user = app.user;
+    if (user == null || _doneTitle != null) return;
+    final reduce = context.reduceMotion;
+    setState(() => _doneTitle = 'أهلًا بيك يا ${user.name}');
+    await Future<void>.delayed(Duration(milliseconds: reduce ? 400 : 1300));
+    if (!mounted) return;
+    goTo(context, widget.next);
   }
 
   void _submitLogin() {
@@ -225,6 +285,10 @@ class _LoginScreenState extends State<LoginScreen> {
           firstChild: _loginForm(pal),
           secondChild: _signupForm(pal),
         ),
+        if (app.auth.canSocial) ...[
+          const SizedBox(height: 24),
+          SocialSection(busy: _socialBusy, onTap: _social),
+        ],
       ]);
     }
 

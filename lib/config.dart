@@ -50,3 +50,12 @@ const kWebUrl = String.fromEnvironment('WEB_URL', defaultValue: _defaultWebUrl);
 // أسماء الملفات اللي جوه web/downloads/ (لو غيّرت اسم ملف هناك، غيّره هنا كمان).
 const kApkFile = 'Manzour.apk';
 const kWindowsFile = 'Manzour-Setup.exe';
+
+// ---------- تسجيل الدخول بجوجل وفيسبوك (Supabase OAuth) ----------
+// لازم تفعّل المزوّدين في Supabase Dashboard ← Authentication ← Providers (جوجل وفيسبوك)،
+// وتضيف الروابط دي في Authentication ← URL Configuration ← Redirect URLs (الشرح كامل في SOCIAL_LOGIN_SETUP.md):
+//   الموبايل:  manzour://login-callback            (لازم نفس الـscheme يتسجّل في AndroidManifest.xml و Info.plist)
+//   الويندوز:  http://localhost:54322/auth          (التطبيق بيفتح سيرفر محلي صغير على البورت ده يستقبل رد جوجل/فيسبوك)
+//   الويب:     عنوان موقعك نفسه (مثلًا https://manzour.online) + http://localhost:* وقت التجربة
+const kMobileRedirect = 'manzour://login-callback';
+const kDesktopRedirectPort = 54322;
