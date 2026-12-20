@@ -1,4 +1,4 @@
-// صفحة «خدعولك فقالوا» (كانت قسم في الرئيسية)
+// صفحة «خدعوك فقالوا» (كانت قسم في الرئيسية)
 // + للمشرف: إضافة معتقد وحقيقته وصورته، وتعديله، وحذفه (محتاج Supabase: backend/admin_myths.sql)
 import 'dart:math';
 
@@ -21,7 +21,7 @@ class MythsScreen extends StatelessWidget {
         children: [
           PageHero(
             kicker: 'الباب الثالث',
-            title: '*خدعولك* فقالوا',
+            title: '*خدعوك* فقالوا',
             body: 'في كل عدد خمس جمل بنسمعها كتير. اختار العدد، دوس على الكارت واقلبه تعرف الحقيقة.',
             fan: ['assets/images/c3.jpg', 'assets/images/c4.jpg', 'assets/images/c5.jpg'],
           ),

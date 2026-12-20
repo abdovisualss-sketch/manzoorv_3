@@ -89,7 +89,7 @@ class ManzourApp extends StatelessWidget {
 
   /// اسم التاب: بيقولك التطبيق متوصل بقاعدة البيانات ولا شغّال محلي
   String get _title => switch (link) {
-        BackendLink.online => 'منظور ● متصل',
+        BackendLink.online => 'منظور',
         BackendLink.failed => 'منظور ⚠ فشل الاتصال',
         BackendLink.local => 'منظور ○ محلي',
       };

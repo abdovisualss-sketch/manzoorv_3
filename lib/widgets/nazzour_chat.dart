@@ -32,7 +32,7 @@ class NazzourLayer extends StatelessWidget {
     if (ModalRoute.of(context)?.isCurrent == false) return const SizedBox.shrink();
 
     final app = AppScope.of(context);
-    final chat = NazzourChat.instance;
+    final chat = NazzourChat.instance..ensureLoaded();
     final mobile = context.isMobile;
     final kb = MediaQuery.viewInsetsOf(context).bottom;
 
@@ -62,11 +62,23 @@ class NazzourLayer extends StatelessWidget {
                     ),
                   ),
                 ),
-              if (!open)
-                PositionedDirectional(
-                  end: mobile ? 14 : _kPillGap,
-                  bottom: 12 + bottomInset,
-                  child: _Launcher(app: app, size: mobile ? 78 : 92),
+              if (!open && chat.loaded && !chat.hidden)
+                _Launcher(
+                  app: app,
+                  size: mobile ? 66 : 92,
+                  area: Size(box.maxWidth, box.maxHeight),
+                  bottomInset: bottomInset,
+                  leftGap: mobile ? 14 : _kPillGap,
+                ),
+              if (!open && chat.undoVisible)
+                Positioned(
+                  left: 16,
+                  right: 16,
+                  bottom: 14 + bottomInset,
+                  child: Align(
+                    alignment: Alignment.bottomCenter,
+                    child: _FadeIn(child: _UndoToast(pal: app.pal, onUndo: chat.restore)),
+                  ),
                 ),
               PositionedDirectional(
                 start: mobile ? 0 : null,
@@ -99,10 +111,12 @@ class NazzourLayer extends StatelessWidget {
 
 // ===================== الزرار العايم =====================
 
+/// نظّور العايم: بيتسحب في أي مكان وبيلزق في أقرب حافة، وفيه ✕ بيشيله (وبترجّعه من الإعدادات أو من «تراجع»)
 class _Launcher extends StatefulWidget {
-  const _Launcher({required this.app, required this.size});
+  const _Launcher({required this.app, required this.size, required this.area, required this.bottomInset, required this.leftGap});
   final AppController app;
-  final double size;
+  final double size, bottomInset, leftGap;
+  final Size area;
   @override
   State<_Launcher> createState() => _LauncherState();
 }
@@ -110,7 +124,8 @@ class _Launcher extends StatefulWidget {
 class _LauncherState extends State<_Launcher> {
   Timer? _show, _hide;
   bool _tag = false; // الشارة ظاهرة دلوقتي
-  bool _tagEver = false; // الشارة اتعرضت قبل كده (عشان منحجزش مكانها لو لسه)
+  bool _tagEver = false; // الشارة اتعرضت قبل كده
+  Offset? _live; // مكانه وهو بيتسحب (left, bottom)
 
   @override
   void initState() {
@@ -139,13 +154,26 @@ class _LauncherState extends State<_Launcher> {
     super.dispose();
   }
 
+  double get _base => 12 + widget.bottomInset;
+  double get _maxLift => max(0.0, widget.area.height - widget.size - 8 - _base);
+  double _dockX(bool right) => right ? widget.area.width - 14 - widget.size : widget.leftGap;
+  static double _clamp(double v, double lo, double hi) => v < lo ? lo : (v > hi ? hi : v);
+
   @override
   Widget build(BuildContext context) {
     final app = widget.app;
     final pal = app.pal;
     final chat = NazzourChat.instance;
     final reduce = app.reduceMotion;
+    final size = widget.size;
+    final area = widget.area;
     void open() => chat.openPanel(app);
+
+    final dockX = _dockX(chat.dockRight);
+    final dockY = _base + min(chat.lift, _maxLift);
+    final x = _live?.dx ?? dockX;
+    final y = _live?.dy ?? dockY;
+    final onLeft = x + size / 2 < area.width / 2; // في نص الشاشة الشمال: الشارة ناحية اليمين
 
     final me = Tap(
       onTap: open,
@@ -155,40 +183,107 @@ class _LauncherState extends State<_Launcher> {
         scale: s.down ? .92 : (s.hover ? 1.07 : 1),
         duration: const Duration(milliseconds: 160),
         curve: kEase,
-        child: Nazzour(size: widget.size, mood: _tag ? NazzourMood.greeting : NazzourMood.idle, maxFps: 30),
+        child: Nazzour(size: size, mood: _live != null ? NazzourMood.surprised : (_tag ? NazzourMood.greeting : NazzourMood.idle), maxFps: 30),
       ),
     );
 
-    // الشارة بتطلع من ناحية نظّور (بنطّة) وبعد ٨ ثواني بتدخل تاني
-    final badge = IgnorePointer(
-      ignoring: !_tag,
-      child: AnimatedScale(
-        scale: _tag ? 1 : 0,
-        alignment: Directionality.of(context) == TextDirection.rtl ? Alignment.centerLeft : Alignment.centerRight, // ناحية نظّور
-        duration: Duration(milliseconds: reduce ? 0 : (_tag ? 520 : 220)),
-        curve: _tag ? kSpring : Curves.easeIn,
-        child: AnimatedOpacity(
-          opacity: _tag ? 1 : 0,
-          duration: Duration(milliseconds: reduce ? 0 : 200),
-          child: Padding(
-            padding: EdgeInsetsDirectional.only(bottom: widget.size * .3, end: 10),
-            child: _WelcomeBadge(pal: pal, onTap: open),
+    final closeBtn = Tap(
+      onTap: chat.hide,
+      label: 'إخفاء نظّور',
+      radius: 99,
+      builder: (c, s) => SizedBox(
+        width: 32,
+        height: 32,
+        child: Center(
+          child: Container(
+            width: 20,
+            height: 20,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: pal.card,
+              border: Border.all(color: pal.dark && !pal.hc ? alpha(pal.fg, .6) : pal.line, width: 1.5),
+            ),
+            child: Icon(Icons.close_rounded, size: 13, color: pal.fg),
           ),
         ),
       ),
     );
 
-    return TweenAnimationBuilder<double>(
-      tween: Tween(begin: reduce ? 1.0 : .5, end: 1.0),
-      duration: Duration(milliseconds: reduce ? 0 : 500),
-      curve: kSpring,
-      builder: (c, v, ch) => Transform.scale(scale: v, alignment: AlignmentDirectional.bottomEnd, child: ch),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.end,
+    // الشخصية + ✕ في الركن البعيد عن الشارة (جوه حدود الصندوق عشان يتلمس)
+    final charBox = SizedBox(
+      width: size,
+      height: size,
+      child: Stack(
         children: [
-          if (_tagEver) badge,
-          me,
+          Positioned.fill(
+            child: GestureDetector(
+              onPanStart: (_) => setState(() {
+                _live = Offset(x, y);
+                _tag = false;
+              }),
+              onPanUpdate: (d) => setState(() {
+                final p = _live ?? Offset(x, y);
+                _live = Offset(
+                  _clamp(p.dx + d.delta.dx, 4, max(4.0, area.width - size - 4)),
+                  _clamp(p.dy - d.delta.dy, _base, _base + _maxLift),
+                );
+              }),
+              onPanEnd: (_) {
+                final p = _live;
+                if (p == null) return;
+                chat.setDock(p.dx + size / 2 > area.width / 2, p.dy - _base);
+                setState(() => _live = null);
+              },
+              child: me,
+            ),
+          ),
+          Positioned(top: 0, left: onLeft ? 0 : null, right: onLeft ? null : 0, child: closeBtn),
+        ],
+      ),
+    );
+
+    final badgeMax = min(220.0, max(120.0, onLeft ? area.width - (x + size) - 10 : x - 10));
+    final badge = IgnorePointer(
+      ignoring: !_tag,
+      child: AnimatedScale(
+        scale: _tag ? 1 : 0,
+        alignment: onLeft ? Alignment.centerLeft : Alignment.centerRight, // ناحية نظّور
+        duration: Duration(milliseconds: reduce ? 0 : (_tag ? 520 : 220)),
+        curve: _tag ? kSpring : Curves.easeIn,
+        child: AnimatedOpacity(
+          opacity: _tag ? 1 : 0,
+          duration: Duration(milliseconds: reduce ? 0 : 200),
+          child: _WelcomeBadge(pal: pal, onTap: open, tailLeft: onLeft, maxWidth: badgeMax),
+        ),
+      ),
+    );
+
+    return Positioned.fill(
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          if (_tagEver)
+            Positioned(
+              left: onLeft ? x + size + 6 : null,
+              right: onLeft ? null : area.width - x + 6,
+              bottom: y + size * .28,
+              child: badge,
+            ),
+          AnimatedPositioned(
+            duration: Duration(milliseconds: (_live != null || reduce) ? 0 : 280),
+            curve: kEase,
+            left: x,
+            bottom: y,
+            width: size,
+            height: size,
+            child: TweenAnimationBuilder<double>(
+              tween: Tween(begin: reduce ? 1.0 : .5, end: 1.0),
+              duration: Duration(milliseconds: reduce ? 0 : 500),
+              curve: kSpring,
+              builder: (c, v, ch) => Transform.scale(scale: v, alignment: Alignment.bottomCenter, child: ch),
+              child: charBox,
+            ),
+          ),
         ],
       ),
     );
@@ -197,9 +292,11 @@ class _LauncherState extends State<_Launcher> {
 
 /// شارة «أهلًا بيك، نورتنا!» (دوس عليها يشرحلك المنصة)
 class _WelcomeBadge extends StatelessWidget {
-  const _WelcomeBadge({required this.pal, required this.onTap});
+  const _WelcomeBadge({required this.pal, required this.onTap, required this.tailLeft, required this.maxWidth});
   final Pal pal;
   final VoidCallback onTap;
+  final bool tailLeft; // السهم ناحية الشمال (نظّور على شمال الشارة)
+  final double maxWidth;
 
   @override
   Widget build(BuildContext context) {
@@ -212,8 +309,9 @@ class _WelcomeBadge extends StatelessWidget {
         clipBehavior: Clip.none,
         children: [
           // السهم ناحية نظّور (بيتغطّى نصه تحت الشارة)
-          PositionedDirectional(
-            end: -7,
+          Positioned(
+            left: tailLeft ? -7 : null,
+            right: tailLeft ? null : -7,
             width: 14,
             top: 0,
             bottom: 0,
@@ -225,7 +323,7 @@ class _WelcomeBadge extends StatelessWidget {
             ),
           ),
           Container(
-            constraints: const BoxConstraints(maxWidth: 220),
+            constraints: BoxConstraints(maxWidth: maxWidth),
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
             decoration: BoxDecoration(
               color: pal.y,
@@ -244,6 +342,117 @@ class _WelcomeBadge extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// «اتشال نظّور» + زرار تراجع
+class _UndoToast extends StatelessWidget {
+  const _UndoToast({required this.pal, required this.onUndo});
+  final Pal pal;
+  final VoidCallback onUndo;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      constraints: const BoxConstraints(maxWidth: 420),
+      padding: const EdgeInsetsDirectional.only(start: 18, end: 8, top: 8, bottom: 8),
+      decoration: BoxDecoration(
+        color: pal.dark && !pal.hc ? pal.g2 : pal.g,
+        borderRadius: BorderRadius.circular(99),
+        border: pal.hc ? Border.all(color: pal.line, width: 2) : null,
+        boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 16, offset: Offset(0, 4))],
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Flexible(child: Text('اتشال نظّور. تقدر ترجّعه من الإعدادات.', style: bodyStyle(pal.cr, 14, height: 1.4))),
+          const SizedBox(width: 10),
+          Tap(
+            onTap: onUndo,
+            label: 'تراجع',
+            radius: 99,
+            builder: (c, s) => Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              decoration: BoxDecoration(color: s.hover || s.down ? pal.cr : pal.y, borderRadius: BorderRadius.circular(99)),
+              child: Text('تراجع', style: bodyStyle(pal.g, 14, w: FontWeight.w700, height: 1.3)),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// صف «إظهار نظّور» لصفحة الإعدادات: حطّه فيها بسطر واحد `const NazzourSettingTile()`
+class NazzourSettingTile extends StatelessWidget {
+  const NazzourSettingTile({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final pal = AppScope.of(context).pal;
+    final chat = NazzourChat.instance..ensureLoaded();
+    final lineC = pal.dark && !pal.hc ? alpha(pal.fg, .5) : pal.line;
+    return AnimatedBuilder(
+      animation: chat,
+      builder: (context, _) {
+        final on = !chat.hidden;
+        return Tap(
+          onTap: () {
+            if (on) {
+              chat.hide(undo: false);
+            } else {
+              chat.restore();
+            }
+          },
+          label: on ? 'نظّور ظاهر، دوس عشان تخفيه' : 'نظّور مخفي، دوس عشان تظهره',
+          selected: on,
+          radius: 18,
+          builder: (c, s) => Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            decoration: BoxDecoration(
+              color: pal.card,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: s.hover ? lineC : alpha(lineC, .35), width: 1.5),
+            ),
+            child: Row(
+              children: [
+                Nazzour(size: 46, maxFps: 20),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text('إظهار نظّور', style: bodyStyle(pal.fg, 16, w: FontWeight.w700, height: 1.4)),
+                      Text('مرشدك في المنصة: بيظهر في ركن الشاشة وبيجاوب أسئلتك.', style: bodyStyle(pal.muted, 13, height: 1.5)),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 10),
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 180),
+                  curve: kEase,
+                  width: 50,
+                  height: 30,
+                  padding: const EdgeInsets.all(3),
+                  decoration: BoxDecoration(
+                    color: on ? pal.y : alpha(pal.fg, .12),
+                    borderRadius: BorderRadius.circular(99),
+                    border: Border.all(color: lineC, width: 2),
+                  ),
+                  child: AnimatedAlign(
+                    duration: const Duration(milliseconds: 180),
+                    curve: kEase,
+                    alignment: on ? AlignmentDirectional.centerEnd : AlignmentDirectional.centerStart,
+                    child: Container(width: 20, height: 20, decoration: BoxDecoration(shape: BoxShape.circle, color: on ? pal.g : pal.muted)),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 }

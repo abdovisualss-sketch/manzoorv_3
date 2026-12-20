@@ -7,6 +7,7 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../app_state.dart';
 import '../data/content.dart';
@@ -70,7 +71,7 @@ const _cIssues = NzChip('issues', 'فين الأعداد؟');
 const _cInside = NzChip('inside', 'إيه جوه العدد الأول؟');
 const _cRead = NzChip('read', 'إزاي أقرا العدد؟');
 const _cDownload = NzChip('download', 'أنزّل الـPDF إزاي؟');
-const _cMyths = NzChip('myths', 'إيه «خدعولك فقالوا»؟');
+const _cMyths = NzChip('myths', 'إيه «خدعوك فقالوا»؟');
 const _cMythAgain = NzChip('myths', 'معتقد تاني');
 const _cActs = NzChip('activities', 'في أنشطة؟');
 const _cTeam = NzChip('team', 'مين الفريق؟');
@@ -134,7 +135,7 @@ class GuidedBrain implements NazzourBrain {
       _Topic('inside', ['جوه العدد', 'محتوي', 'ابواب', 'فهرس', 'فصول', 'فيه ايه', 'في العدد'], _inside),
       _Topic('read', ['اقرا', 'قراءه', 'قارئ', 'القارئ', 'اقلب', 'صفحات', 'اكمل قراءه'], _read),
       _Topic('download', ['pdf', 'تنزيل', 'نزل', 'تحميل', 'حمل', 'download'], _download),
-      _Topic('myths', ['خدعولك', 'معتقد', 'معتقدات', 'خرافه', 'خرافات', 'اشاعه', 'فقالوا', 'myth'], _myths),
+      _Topic('myths', ['خدعوك', 'خدعولك', 'معتقد', 'معتقدات', 'خرافه', 'خرافات', 'اشاعه', 'فقالوا', 'myth'], _myths),
       _Topic('activities', ['نشاط', 'انشطه', 'activity', 'تمرين', 'تجربه', 'ورقه وقلم'], _activities),
       _Topic('team', ['فريق', 'مين عمل', 'مين صمم', 'مين كتب', 'المصممين', 'الكتاب', 'اعضاء', 'team', 'مين وراكم'], _team),
       _Topic('news', ['جديد', 'اشعار', 'اشعارات', 'تنبيه', 'اخبار', 'حصل ايه'], _news),
@@ -175,7 +176,7 @@ class GuidedBrain implements NazzourBrain {
 
     // سؤال عن باب معيّن من العدد
     for (final c in kChapters) {
-      if (c.title.contains('خدعولك')) continue; // ده ليه موضوع لوحده (myths)
+      if (c.title.contains('خدعوك') || c.title.contains('خدعولك')) continue; // ده ليه موضوع لوحده (myths)
       if (q.contains(_norm(c.title))) return _chapter(c);
     }
 
@@ -200,7 +201,7 @@ class GuidedBrain implements NazzourBrain {
     final b = StringBuffer('أهلًا بيك في منظور! دي مجلة بتغيّر نظرتنا للإعاقة. هتلاقي هنا:');
     if (last != null) b.write('\n• العدد ${arNum(last.n)} «${last.title}»: تقراه صفحة صفحة أو تنزّله PDF.');
     b
-      ..write('\n• «خدعولك فقالوا»: جمل شائعة بنفكّكها ونوريك حقيقتها.')
+      ..write('\n• «خدعوك فقالوا»: جمل شائعة بنفكّكها ونوريك حقيقتها.')
       ..write('\n• أنشطة تجرّبها بنفسك.')
       ..write('\n• الفريق اللي عمل المجلة.')
       ..write('\n• حساب وإشعارات واشتراك بالإيميل، عشان كل جديد يوصلك.')
@@ -329,14 +330,14 @@ class GuidedBrain implements NazzourBrain {
     final list = a.mythsFor(issue);
     if (list.isEmpty) {
       return const NzReply(
-        'في «خدعولك فقالوا» بنفكّك الجمل الشائعة عن الإعاقة واحدة واحدة. بس مفيش معتقدات معروضة دلوقتي.',
+        'في «خدعوك فقالوا» بنفكّك الجمل الشائعة عن الإعاقة واحدة واحدة. بس مفيش معتقدات معروضة دلوقتي.',
         actions: [NzAction.go('افتح الصفحة', '/myths')],
         chips: [_cInside, _cMore],
       );
     }
     final m = list[_rnd.nextInt(list.length)];
     return NzReply(
-      'في «خدعولك فقالوا» بنفكّك الجمل الشائعة عن الإعاقة واحدة واحدة. خد دي مثلًا:\n\nبيقولوا: «${m.claim}»\nوالحقيقة: ${m.truth}',
+      'في «خدعوك فقالوا» بنفكّك الجمل الشائعة عن الإعاقة واحدة واحدة. خد دي مثلًا:\n\nبيقولوا: «${m.claim}»\nوالحقيقة: ${m.truth}',
       actions: [NzAction.go('افتح الصفحة', '/myths')],
       chips: const [_cMythAgain, _cActs, _cMore],
     );
@@ -445,7 +446,79 @@ class NazzourChat extends ChangeNotifier {
 
   final List<NzMessage> messages = [];
   bool open = false, thinking = false, talking = false;
-  bool tagSeen = false; // فقاعة «محتاج مساعدة؟» بتظهر مرة واحدة بس
+  bool tagSeen = false; // شارة الترحيب بتطلع مرة واحدة في كل فتحة للموقع
+
+  // ---- إخفاء نظّور ومكانه (بيتحفظوا على الجهاز) ----
+  bool loaded = false; // اتقرا من التخزين
+  bool hidden = false; // المستخدم شالّه
+  bool dockRight = false; // ملزوق في الحافة اليمين (غير كده الشمال)
+  double lift = 0; // ارتفاعه فوق الوضع العادي
+  bool undoVisible = false; // رسالة «تراجع» بعد الإخفاء
+  bool _loading = false;
+  Timer? _undoTimer;
+
+  static const _kHidden = 'nazzour.hidden', _kRight = 'nazzour.right', _kLift = 'nazzour.lift';
+
+  void ensureLoaded() {
+    if (loaded || _loading) return;
+    _loading = true;
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final p = await SharedPreferences.getInstance();
+      hidden = p.getBool(_kHidden) ?? false;
+      dockRight = p.getBool(_kRight) ?? false;
+      lift = p.getDouble(_kLift) ?? 0;
+    } catch (_) {}
+    loaded = true;
+    notifyListeners();
+  }
+
+  Future<void> _save() async {
+    try {
+      final p = await SharedPreferences.getInstance();
+      await p.setBool(_kHidden, hidden);
+      await p.setBool(_kRight, dockRight);
+      await p.setDouble(_kLift, lift);
+    } catch (_) {}
+  }
+
+  /// شيل نظّور من الشاشة (من الإعدادات بترجّعه). undo = رسالة «تراجع» لمدة ٦ ثواني
+  void hide({bool undo = true}) {
+    hidden = true;
+    open = false;
+    talking = false;
+    mood = NazzourMood.idle;
+    _undoTimer?.cancel();
+    undoVisible = undo;
+    if (undo) {
+      _undoTimer = Timer(const Duration(seconds: 6), () {
+        undoVisible = false;
+        notifyListeners();
+      });
+    }
+    _save();
+    notifyListeners();
+  }
+
+  void restore() {
+    hidden = false;
+    undoVisible = false;
+    _undoTimer?.cancel();
+    tagSeen = true; // مفيش شارة ترحيب تاني
+    _save();
+    notifyListeners();
+  }
+
+  /// بعد ما المستخدم يسحبه ويسيبه
+  void setDock(bool right, double liftPx) {
+    dockRight = right;
+    lift = liftPx < 0 ? 0 : liftPx;
+    _save();
+    notifyListeners();
+  }
   NazzourMood mood = NazzourMood.idle;
 
   int _gen = 0;

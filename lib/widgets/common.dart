@@ -593,7 +593,7 @@ const kLogoOnLight = 'assets/images/logo_light.png';
 const _navItems = [
   _NavItem('الرئيسية', 'home', '/'),
   _NavItem('ليه منظور؟', 'why', '/why'),
-  _NavItem('خدعولك فقالوا', 'myths', '/myths'),
+  _NavItem('خدعوك فقالوا', 'myths', '/myths'),
   _NavItem('الفريق', 'team', '/team'),
   _NavItem('الأعداد', 'issues', '/issues'),
   _NavItem('الأنشطة', 'activities', '/activities'),
@@ -969,7 +969,7 @@ class SiteFooter extends StatelessWidget {
           link('تصفّح العدد', () => goTo(context, '/read', args: const ReaderArgs())),
           link('تنزيل العدد (PDF)', () => downloadIssue(context, kIssues.first)),
           link('ليه منظور؟', () => goTo(context, '/why')),
-          link('خدعولك فقالوا', () => goTo(context, '/myths')),
+          link('خدعوك فقالوا', () => goTo(context, '/myths')),
           link('الأعداد', () => goTo(context, '/issues')),
           link('الأنشطة', () => goTo(context, '/activities')),
           link('حمّل التطبيق', () => goTo(context, '/download')),

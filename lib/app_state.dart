@@ -268,8 +268,8 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
 
   static ThemeChoice _initialMode(SharedPreferences p) => switch (p.getString(_themeKey)) {
         'dark' => ThemeChoice.dark,
-        'light' => ThemeChoice.light,
-        _ => ThemeChoice.system,
+        'system' => ThemeChoice.system,
+        _ => ThemeChoice.light, // الافتراضي: فاتح (لو المستخدم لسه ما اختارش)
       };
 
   bool _resolveDark() => _mode == ThemeChoice.system ? ui.PlatformDispatcher.instance.platformBrightness == Brightness.dark : _mode == ThemeChoice.dark;
@@ -460,7 +460,7 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
     notifyListeners();
   }
 
-  // ---------- معتقدات «خدعولك فقالوا» ----------
+  // ---------- معتقدات «خدعوك فقالوا» ----------
   final List<Myth> _dynMyths = []; // معتقدات اتضافت أو اتعدّلت أو اتخبّت من الأدمن (من قاعدة البيانات)
 
   /// إضافة وتعديل وحذف المعتقدات والصور للمشرف بس، ومحتاج سيرفر (Supabase)

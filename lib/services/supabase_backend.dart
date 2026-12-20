@@ -346,7 +346,7 @@ class SupabaseBackend implements Backend {
     }
   }
 
-  // ---------- معتقدات «خدعولك فقالوا» ----------
+  // ---------- معتقدات «خدعوك فقالوا» ----------
   // الجدول والـbucket (اسمه myths) وسياساتهم في backend/admin_myths.sql: القراءة للكل، والكتابة للمشرف بس.
   @override
   Future<List<Myth>> myths() async {

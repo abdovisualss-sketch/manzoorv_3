@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app_state.dart';
 import '../data/content.dart';
+import '../services/nazzour_brain.dart';
 import '../services/push.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
@@ -37,6 +38,7 @@ class SettingsScreen extends StatelessWidget {
     final u = app.user;
     final where = kIsApp ? 'التطبيق' : 'الموقع'; // نفس الصفحة بكلام مناسب لكل نسخة
     final devNotes = !kReleaseMode && !kIsApp; // ملاحظات المطوّر (Firebase / DATABASE_SETUP) متظهرش في التطبيق
+    NazzourChat.instance.ensureLoaded(); // حالة «إظهار نظّور» من التخزين
 
     final appearance = NCard(
       title: 'المظهر والإتاحة',
@@ -60,6 +62,24 @@ class SettingsScreen extends StatelessWidget {
         const SizedBox(height: 12),
         NSwitchRow(title: 'تباين عالٍ', subtitle: 'ألوان أوضح للنص والأزرار', value: app.hc, onChanged: app.setHc),
         NSwitchRow(title: 'تقليل الحركة', subtitle: 'بيوقّف الحركات والانتقالات', value: app.reduceMotion, onChanged: app.setReduceMotion),
+        AnimatedBuilder(
+          animation: NazzourChat.instance,
+          builder: (context, _) {
+            final nz = NazzourChat.instance;
+            return NSwitchRow(
+              title: 'إظهار نظّور',
+              subtitle: 'مرشدك في $where: بيظهر في ركن الشاشة وبيجاوب أسئلتك',
+              value: !nz.hidden,
+              onChanged: (v) {
+                if (v) {
+                  nz.restore();
+                } else {
+                  nz.hide(undo: false);
+                }
+              },
+            );
+          },
+        ),
       ]),
     );
 

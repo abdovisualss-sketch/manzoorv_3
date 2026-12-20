@@ -163,7 +163,7 @@ class _HeroState extends State<_Hero> {
           padding: const EdgeInsets.only(top: 2),
           child: Wrap(spacing: 14, runSpacing: 14, children: [
             NBtn(label: 'ليه منظور؟', icon: Icons.lightbulb_outline, kind: BtnKind.yellow, onTap: widget.onWhy),
-            NBtn(label: 'خدعولك فقالوا', icon: Icons.flip_outlined, kind: BtnKind.coral, onTap: () => goTo(context, '/myths')),
+            NBtn(label: 'خدعوك فقالوا', icon: Icons.flip_outlined, kind: BtnKind.coral, onTap: () => goTo(context, '/myths')),
             NBtn(label: 'الأنشطة', kind: BtnKind.outline, outlineColor: ink, onTap: () => goTo(context, '/activities')),
             NBtn(label: 'الفريق', kind: BtnKind.outline, outlineColor: ink, onTap: () => goTo(context, '/team')),
           ]),
@@ -309,7 +309,7 @@ class _QuickLinks extends StatelessWidget {
         const SizedBox(height: 14),
         AutoGrid(minWidth: 240, gap: 22, fit: true, children: [
           card(Icons.lightbulb_outline, 'ليه منظور؟', 'الفكرة والرؤية والرسالة في دقيقة.', '/why', 0),
-          card(Icons.flip_outlined, 'خدعولك فقالوا', 'خمس جمل شائعة بنفكّكها واحدة واحدة.', '/myths', 1),
+          card(Icons.flip_outlined, 'خدعوك فقالوا', 'خمس جمل شائعة بنفكّكها واحدة واحدة.', '/myths', 1),
           card(Icons.extension_outlined, 'الأنشطة', 'نشاط صغير في كل عدد تجرّبه بنفسك.', '/activities', 2),
           card(Icons.groups_outlined, 'الفريق', 'ناس ورا المنظور.', '/team', 3),
         ]),

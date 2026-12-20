@@ -112,7 +112,7 @@ abstract class Backend {
   /// المشرف بس، ومع Supabase بس.
   Future<void> updateIssue({required int n, required String title, required String date, UploadFile? pdf, UploadFile? cover});
 
-  /// معتقدات «خدعولك فقالوا» اللي اتضافت أو اتعدّلت أو اتحذفت من الأدمن (غير اللي جوه kMythsByIssue)
+  /// معتقدات «خدعوك فقالوا» اللي اتضافت أو اتعدّلت أو اتحذفت من الأدمن (غير اللي جوه kMythsByIssue)
   Future<List<Myth>> myths();
 
   /// حفظ معتقد: جديد (من غير id وslot) أو تعديل. newImage = صورة جديدة، removeImage = شيل الصورة.
