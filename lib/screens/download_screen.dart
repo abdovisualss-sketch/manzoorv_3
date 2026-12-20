@@ -5,14 +5,17 @@
 //   تطبيق أندرويد   ← بيعرض افتح الموقع + ويندوز
 //   تطبيق ويندوز    ← بيعرض افتح الموقع + أندرويد
 // يعني الخيار اللي إنت عليه أصلًا بيتخبّى، وخطواته كمان. الروابط بتتظبط في lib/config.dart.
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform, kIsWeb;
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../config.dart';
 import '../data/content.dart';
+import '../services/backend.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../widgets/forms.dart';
 import '../widgets/fx.dart';
 import '../widgets/page_hero.dart';
 
@@ -48,9 +51,11 @@ const _android = _Target(AppTarget.android, 'أندرويد', 'منظور للأ
 const _web = _Target(AppTarget.web, 'ويب', 'افتحه في المتصفح', 'من غير تثبيت: ادخل بحسابك واقرأ من أي متصفح.', 'افتح الموقع', Icons.language, kWebUrl);
 const _windows = _Target(AppTarget.windows, 'كمبيوتر · ويندوز', 'منظور للكمبيوتر', 'تطبيق لويندوز بنفس الحساب ونفس الأعداد.', 'نزّل لويندوز', Icons.desktop_windows_outlined, kWindowsUrl);
 
-/// رابط التنزيل الفعلي: الرابط اللي في config.dart لو متحط، وإلا الملف اللي في web/downloads/
-/// (بيتقدّم من نفس الموقع على /downloads/اسم-الملف). في تطبيقات أندرويد وويندوز لازم WEB_URL يكون متحط.
-String _urlFor(_Target t) {
+/// رابط التنزيل الفعلي: أحدث نسخة حطّها الرئيس (من الصفحة دي) أولًا، وبعدها الرابط اللي في config.dart لو متحط،
+/// وإلا الملف اللي في web/downloads/ (بيتقدّم من نفس الموقع على /downloads/اسم-الملف). في تطبيقات أندرويد وويندوز لازم WEB_URL يكون متحط.
+String _urlFor(BuildContext context, _Target t) {
+  final rel = t.id == AppTarget.web ? null : context.app.release(t.id.name);
+  if (rel != null && rel.url.isNotEmpty) return rel.url;
   if (t.url.isNotEmpty) return t.url;
   final file = switch (t.id) {
     AppTarget.android => kApkFile,
@@ -109,6 +114,10 @@ class DownloadScreen extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(0, 48, 0, 84),
           child: W(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              if (context.app.isOwner) ...[
+                const Reveal(child: _ReleaseAdmin()),
+                const SizedBox(height: 40),
+              ],
               AutoGrid(minWidth: 280, gap: 24, fit: true, children: [
                 for (var i = 0; i < cards.length; i++) Reveal(delayMs: i * 80, child: _TargetCard(t: cards[i], best: cards[i].id == best)),
               ]),
@@ -138,6 +147,7 @@ class _TargetCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final pal = context.pal;
     final isWeb = t.id == AppTarget.web;
+    final rel = isWeb ? null : context.app.release(t.id.name); // أحدث نسخة حطّها الرئيس
     return NBox(
       radius: 24,
       padding: const EdgeInsets.all(26),
@@ -164,6 +174,14 @@ class _TargetCard extends StatelessWidget {
         Text(t.title, style: headStyle(pal.fg, 28, height: 1.45)),
         const SizedBox(height: 6),
         Text(t.body, style: bodyStyle(pal.muted, 17, height: 1.8)),
+        if (rel != null && rel.version.isNotEmpty) ...[
+          const SizedBox(height: 10),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
+            decoration: BoxDecoration(color: pal.bgAlt, borderRadius: BorderRadius.circular(99), border: Border.all(color: pal.line, width: 2)),
+            child: Directionality(textDirection: TextDirection.ltr, child: Text('v${rel.version}${rel.updatedAt == null ? '' : '  ·  ${_d(rel.updatedAt!)}'}', style: bodyStyle(pal.fg, 14.5, w: FontWeight.w700, height: 1.7))),
+          ),
+        ],
         const Spacer(),
         const SizedBox(height: 22),
         NBtn(
@@ -171,12 +189,182 @@ class _TargetCard extends StatelessWidget {
           icon: isWeb ? Icons.open_in_new : Icons.file_download_outlined,
           kind: best ? BtnKind.coral : BtnKind.accent,
           full: true,
-          onTap: () => _openLink(context, _urlFor(t)),
+          onTap: () => _openLink(context, _urlFor(context, t)),
         ),
       ]),
     );
   }
 }
+
+// ===================== للرئيس: تحديث أحدث نسخة =====================
+// الرئيس بس بيشوف الكارت ده. بيرفع APK / مثبّت ويندوز (أو يلصق رابط تنزيل مباشر) ويكتب رقم الإصدار،
+// والصفحة بتعرض النسخة دي لكل الزوّار فورًا. الصلاحية في قاعدة البيانات (backend/app_releases.sql).
+class _ReleaseAdmin extends StatelessWidget {
+  const _ReleaseAdmin();
+
+  @override
+  Widget build(BuildContext context) {
+    final pal = context.pal;
+    return NCard(
+      title: 'للرئيس: حدّث نسخ التطبيق',
+      icon: Icons.system_update_alt_outlined,
+      shadowColor: pal.coral,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(
+          'اكتب رقم الإصدار، وارفع الملف أو الصق رابط التنزيل المباشر. أول ما تحفظ، زرار التنزيل عند كل الزوّار بيبقى على النسخة الجديدة.',
+          style: bodyStyle(pal.muted, 16, height: 1.8),
+        ),
+        const SizedBox(height: 18),
+        AutoGrid(minWidth: 300, gap: 22, children: const [
+          _ReleaseForm(platform: 'android', title: 'تطبيق أندرويد', icon: Icons.phone_android_outlined, exts: ['apk']),
+          _ReleaseForm(platform: 'windows', title: 'تطبيق الكمبيوتر (ويندوز)', icon: Icons.desktop_windows_outlined, exts: ['exe', 'msi', 'zip']),
+        ]),
+      ]),
+    );
+  }
+}
+
+class _ReleaseForm extends StatefulWidget {
+  const _ReleaseForm({required this.platform, required this.title, required this.icon, required this.exts});
+  final String platform, title;
+  final IconData icon;
+  final List<String> exts;
+  @override
+  State<_ReleaseForm> createState() => _ReleaseFormState();
+}
+
+class _ReleaseFormState extends State<_ReleaseForm> {
+  final _version = TextEditingController(), _link = TextEditingController();
+  UploadFile? _file;
+  bool _filled = false, _busy = false, _ok = false;
+  String? _msg;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // النسخة الحالية بتوصل من السيرفر بعد ما الصفحة تفتح، فبنملا الحقول أول ما توصل (مرة واحدة)
+    final r = context.app.release(widget.platform);
+    if (_filled || r == null) return;
+    _filled = true;
+    _version.text = r.version;
+    _link.text = r.fileName == null ? r.url : '';
+  }
+
+  @override
+  void dispose() {
+    _version.dispose();
+    _link.dispose();
+    super.dispose();
+  }
+
+  String _err(String code) => switch (code) {
+        'type' => widget.platform == 'android' ? 'لازم ملف بامتداد .apk' : 'لازم ملف بامتداد .exe أو .msi أو .zip',
+        'size' => 'الملف أكبر من ٥٠ ميجا (حد Supabase المجاني). ارفعه في GitHub Releases مثلًا والصق الرابط المباشر هنا.',
+        'link' => 'الرابط لازم يبدأ بـ https:// ويكون رابط تنزيل مباشر.',
+        'empty' => 'اختار ملف أو الصق رابط التنزيل.',
+        'forbidden' => 'مش مسموحلك. ده للرئيس بس (وسجّل خروج ودخول تاني لو لسه مشغّل admin_users.sql).',
+        'unsupported' => 'لازم تشغّل backend/app_releases.sql في Supabase الأول.',
+        _ => 'مقدرناش نحفظ النسخة. اتأكد من الاتصال وجرّب تاني.',
+      };
+
+  Future<void> _pick() async {
+    try {
+      // file_picker 12 وما بعده: دوال static (من غير .platform)، والمحتوى بيتقري بـreadAsBytes
+      final f = await FilePicker.pickFile(type: FileType.custom, allowedExtensions: widget.exts);
+      if (f == null) return;
+      final bytes = await f.readAsBytes();
+      if (!mounted) return;
+      setState(() {
+        _file = UploadFile(f.name, bytes);
+        _msg = null;
+      });
+    } catch (_) {
+      if (mounted) showToast(context, 'مقدرناش نفتح اختيار الملفات.');
+    }
+  }
+
+  Future<void> _save() async {
+    final app = context.app;
+    final version = _version.text.trim();
+    final link = _link.text.trim();
+    if (version.isEmpty) {
+      setState(() {
+        _ok = false;
+        _msg = 'اكتب رقم الإصدار (مثلًا 1.2.0).';
+      });
+      return;
+    }
+    if (_file == null && link.isEmpty && app.release(widget.platform) == null) {
+      setState(() {
+        _ok = false;
+        _msg = _err('empty');
+      });
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _msg = null;
+    });
+    try {
+      final saved = await app.saveRelease(platform: widget.platform, version: version, url: link, file: _file);
+      if (!mounted) return;
+      setState(() {
+        _file = null;
+        _link.text = saved.fileName == null ? saved.url : '';
+        _ok = true;
+        _msg = 'اتحفظت النسخة ${saved.version}. الزوّار هيشوفوها في صفحة التنزيل فورًا.';
+      });
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _ok = false;
+          _msg = _err(e is BackendException ? e.code : 'unknown');
+        });
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final pal = context.pal;
+    final r = context.app.release(widget.platform);
+    final ltr = fieldText(pal);
+    final status = r == null
+        ? 'لسه ما اتحطّتش نسخة (بيتنزّل الملف الوهمي أو الرابط اللي في config.dart).'
+        : 'الحالي: ${r.version.isEmpty ? 'من غير رقم' : r.version}${r.updatedAt == null ? '' : ' · اتحدّث ${_d(r.updatedAt!)}'}${r.fileName == null ? ' · رابط خارجي' : ' · ملف مرفوع'}';
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Row(children: [
+        Icon(widget.icon, size: 22, color: pal.accent),
+        const SizedBox(width: 8),
+        Expanded(child: Text(widget.title, style: headStyle(pal.accent, 22, height: 1.5))),
+      ]),
+      Text(status, style: bodyStyle(pal.muted, 14.8, height: 1.7)),
+      const SizedBox(height: 12),
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: TextField(controller: _version, style: ltr, decoration: fieldDeco(pal, hint: 'رقم الإصدار، مثلًا 1.2.0')),
+      ),
+      const SizedBox(height: 10),
+      Wrap(spacing: 10, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
+        NBtn(label: _file == null ? 'اختار ملف (${widget.exts.map((e) => '.$e').join(' / ')})' : 'غيّر الملف', icon: Icons.upload_file_outlined, kind: BtnKind.outline, small: true, onTap: _busy ? null : _pick),
+        if (_file != null) Text('${_file!.name} · ${(_file!.bytes.lengthInBytes / 1048576).toStringAsFixed(1)} MB', style: bodyStyle(pal.fg, 14.8, w: FontWeight.w700, height: 1.6)),
+      ]),
+      const SizedBox(height: 10),
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: TextField(controller: _link, enabled: _file == null && !_busy, style: ltr, decoration: fieldDeco(pal, hint: 'أو الصق رابط تنزيل مباشر https://...')),
+      ),
+      if (_file != null) Text('الملف المختار هو اللي هيترفع (الرابط متجاهَل).', style: bodyStyle(pal.muted, 14, height: 1.7)),
+      const SizedBox(height: 14),
+      NBtn(label: 'احفظ أحدث نسخة', icon: Icons.check, kind: BtnKind.yellow, small: true, loading: _busy, onTap: _save),
+      if (_msg != null) FormMsg(_msg!, ok: _ok),
+    ]);
+  }
+}
+
+String _d(DateTime t) => '${arNum(t.day)}/${arNum(t.month)}/${arNum(t.year)}';
 
 // ===================== خطوات التثبيت =====================
 enum _Shot { aDownload, aAllow, aInstall, wRun, wMore, wAnyway, wShortcut, wInstall, wFinish }

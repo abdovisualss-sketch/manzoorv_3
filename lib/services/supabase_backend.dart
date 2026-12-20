@@ -518,6 +518,69 @@ class SupabaseBackend implements Backend {
     }
   }
 
+  // ---------- نسخ التطبيق (جدول app_releases + bucket اسمه releases: backend/app_releases.sql) ----------
+  @override
+  Future<Map<String, AppRelease>> releases() async {
+    final rows = await _client.from('app_releases').select();
+    return {for (final r in rows) r['platform'].toString(): AppRelease.fromRow(Map<String, dynamic>.from(r))};
+  }
+
+  // الصلاحية للرئيس بس (سياسات RLS بتستخدم is_owner())، فأي حد غيره بياخد forbidden
+  @override
+  Future<AppRelease> saveRelease({required String platform, required String version, String? url, UploadFile? file}) async {
+    final exts = platform == 'android' ? const ['apk'] : const ['exe', 'msi', 'zip'];
+    final link = (url ?? '').trim();
+    if (file != null && !exts.contains(file.ext)) throw const BackendException('type');
+    if (file != null && file.bytes.lengthInBytes > 50 * 1024 * 1024) throw const BackendException('size'); // حد الخطة المجانية
+    if (file == null && link.isNotEmpty) {
+      final u = Uri.tryParse(link);
+      if (u == null || u.scheme != 'https' || u.host.isEmpty) throw const BackendException('link');
+    }
+    try {
+      final old = (await _client.from('app_releases').select().eq('platform', platform).maybeSingle());
+      final before = old == null ? null : AppRelease.fromRow(Map<String, dynamic>.from(old));
+      var outUrl = before?.url ?? '';
+      String? outFile = before?.fileName;
+      final store = _client.storage.from('releases');
+      if (file != null) {
+        // اسم آمن (حروف وأرقام بس) + رقم الإصدار، عشان كل نسخة ليها رابط جديد والمتصفح ميجيبش القديمة
+        final safe = version.replaceAll(RegExp(r'[^0-9A-Za-z._-]'), '-');
+        final path = '$platform/Manzour-${safe.isEmpty ? DateTime.now().millisecondsSinceEpoch : safe}.${file.ext}';
+        await store.uploadBinary(path, file.bytes, fileOptions: const sb.FileOptions(upsert: true));
+        outUrl = store.getPublicUrl(path);
+        if (before?.fileName != null && before!.fileName != path) {
+          try {
+            await store.remove([before.fileName!]);
+          } catch (_) {} // الملف القديم لو ما اتمسحش مش مشكلة
+        }
+        outFile = path;
+      } else if (link.isNotEmpty) {
+        outUrl = link;
+        if (before?.fileName != null) {
+          try {
+            await store.remove([before!.fileName!]);
+          } catch (_) {}
+        }
+        outFile = null;
+      }
+      if (outUrl.isEmpty) throw const BackendException('empty');
+      final row = await _client
+          .from('app_releases')
+          .upsert({'platform': platform, 'version': version.trim(), 'url': outUrl, 'file_name': outFile, 'updated_at': DateTime.now().toUtc().toIso8601String()})
+          .select()
+          .single();
+      return AppRelease.fromRow(Map<String, dynamic>.from(row));
+    } on BackendException {
+      rethrow;
+    } on sb.PostgrestException catch (e) {
+      if (e.code == '42501') throw const BackendException('forbidden');
+      if (e.code == 'PGRST205' || e.code == '42P01') throw const BackendException('unsupported'); // الجدول لسه متعملش
+      throw const BackendException('unknown');
+    } catch (e) {
+      throw BackendException(_denied(e) ? 'forbidden' : 'unknown');
+    }
+  }
+
   @override
   Future<String> subscribe(Subscription s) async {
     final r = await _invoke('subscribe', {'email': s.email, 'topics': s.topics});

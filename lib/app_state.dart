@@ -281,10 +281,11 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
   bool _pushOn;
   String? _pushToken;
 
+  // الثيم الأساسي أبيض (فاتح). اللي اختار «داكن» أو «تلقائي» بإيده بيفضل على اختياره.
   static ThemeChoice _initialMode(SharedPreferences p) => switch (p.getString(_themeKey)) {
         'dark' => ThemeChoice.dark,
-        'light' => ThemeChoice.light,
-        _ => ThemeChoice.system,
+        'system' => ThemeChoice.system,
+        _ => ThemeChoice.light,
       };
 
   bool _resolveDark() => _mode == ThemeChoice.system ? ui.PlatformDispatcher.instance.platformBrightness == Brightness.dark : _mode == ThemeChoice.dark;
@@ -368,6 +369,30 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
     final u = user;
     if (u == null) return false;
     return u.isAdmin;
+  }
+
+  // ---------- أحدث نسخة من تطبيق أندرويد والكمبيوتر ----------
+  final Map<String, AppRelease> _releases = {};
+
+  /// أحدث نسخة منشورة لنظام (android | windows)، أو null لو الرئيس لسه ما حدّثهاش
+  AppRelease? release(String platform) => _releases[platform];
+
+  Future<void> refreshReleases() async {
+    try {
+      final r = await backend.releases().timeout(const Duration(seconds: 8));
+      _releases
+        ..clear()
+        ..addAll(r);
+      notifyListeners();
+    } catch (_) {} // لو app_releases.sql ما اتشغّلش بنكمّل بالروابط اللي في config.dart
+  }
+
+  /// الرئيس بس: بيحفظ أحدث نسخة (ملف أو رابط) ويحدّث صفحة التنزيل لكل الزوّار
+  Future<AppRelease> saveRelease({required String platform, required String version, String? url, UploadFile? file}) async {
+    final saved = await backend.saveRelease(platform: platform, version: version, url: url, file: file);
+    _releases[platform] = saved;
+    notifyListeners();
+    return saved;
   }
 
   /// الرئيس بس (إيميل واحد): بيشوف المسجّلين، يخلّي حد أدمن، ويحذف حسابات. محتاج سيرفر (Supabase).
@@ -609,6 +634,7 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
         ..clear()
         ..addAll(ms);
     } catch (_) {} // لو جدول myths لسه ما اتعملش (admin_myths.sql) بنكمّل بمعتقدات الكود
+    await refreshReleases();
     notifyListeners();
     _live ??= backend.liveNotices().listen(receive, onError: (_) {});
     await refreshSubscription();

@@ -128,6 +128,22 @@ class ManagedUser {
   }
 }
 
+/// أحدث نسخة من تطبيق أندرويد أو الكمبيوتر (platform: android | windows)، الرئيس بس هو اللي بيحدّثها
+class AppRelease {
+  const AppRelease({required this.platform, required this.version, required this.url, this.fileName, this.updatedAt});
+  final String platform, version, url;
+  final String? fileName; // اسم الملف لو اترفع على Storage (null = رابط خارجي)
+  final DateTime? updatedAt;
+
+  factory AppRelease.fromRow(Map<String, dynamic> r) => AppRelease(
+        platform: r['platform'].toString(),
+        version: (r['version'] ?? '').toString(),
+        url: (r['url'] ?? '').toString(),
+        fileName: r['file_name'] as String?,
+        updatedAt: r['updated_at'] == null ? null : DateTime.tryParse(r['updated_at'].toString())?.toLocal(),
+      );
+}
+
 /// خطأ نقدر نشرحه للمشرف. الأكواد: type | size | forbidden | builtin | unsupported | pdf | unknown
 /// وفي إدارة المستخدمين كمان: self (على نفسك) | owner (على الرئيس) | notfound | in_use (الحساب مرتبط ببيانات)
 class BackendException implements Exception {
@@ -189,6 +205,13 @@ abstract class Backend {
 
   /// الرئيس بس: حذف حساب نهائيًا. مينفعش على نفسه ولا على الرئيس.
   Future<void> deleteUser(String id);
+
+  /// أحدث نسخة من تطبيق أندرويد والكمبيوتر (المفتاح: android | windows). القراءة للكل.
+  Future<Map<String, AppRelease>> releases();
+
+  /// الرئيس بس: حفظ أحدث نسخة. إما [file] (بيتخزّن على Supabase Storage) أو [url] (رابط مباشر https).
+  /// لو الاتنين فاضيين بيتحدّث رقم الإصدار بس والرابط القديم بيفضل. أكواد الخطأ: type | size | link | empty | forbidden | unsupported
+  Future<AppRelease> saveRelease({required String platform, required String version, String? url, UploadFile? file});
 
   /// بيرجّع الحالة: active أو pending (لازم تأكيد من الإيميل)
   Future<String> subscribe(Subscription s);
@@ -292,6 +315,13 @@ class LocalBackend implements Backend {
 
   @override
   Future<void> deleteUser(String id) async => throw const BackendException('unsupported');
+
+  // النسخ المرفوعة محتاجة سيرفر: محليًا بنفضل على الروابط اللي في config.dart
+  @override
+  Future<Map<String, AppRelease>> releases() async => const {};
+
+  @override
+  Future<AppRelease> saveRelease({required String platform, required String version, String? url, UploadFile? file}) async => throw const BackendException('unsupported');
 
   // من غير سيرفر مفيش إيميل بيتبعت: الاشتراك بيتسجّل على الجهاز بس (AppController بيحفظه)
   @override

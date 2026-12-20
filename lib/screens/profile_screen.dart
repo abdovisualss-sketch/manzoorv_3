@@ -210,9 +210,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
           Padding(
             padding: const EdgeInsets.only(bottom: 14),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('الرئيس: بتنشر وبتدير المستخدمين (تشوف المسجّلين، تخلّي حد مشرف، وتحذف حسابات)', style: bodyStyle(pal.link, 15, w: FontWeight.w700, height: 1.6)),
+              Text('الرئيس: بتنشر وبتدير المستخدمين (تشوف المسجّلين، تخلّي حد مشرف، وتحذف حسابات) وبتحدّث نسخ التطبيق', style: bodyStyle(pal.link, 15, w: FontWeight.w700, height: 1.6)),
               const SizedBox(height: 10),
-              NBtn(label: 'إدارة المستخدمين', icon: Icons.groups_outlined, kind: BtnKind.yellow, small: true, onTap: () => goTo(context, '/users')),
+              Wrap(spacing: 10, runSpacing: 10, children: [
+                NBtn(label: 'إدارة المستخدمين', icon: Icons.groups_outlined, kind: BtnKind.yellow, small: true, onTap: () => goTo(context, '/users')),
+                NBtn(label: 'حدّث نسخ التطبيق', icon: Icons.system_update_alt_outlined, kind: BtnKind.outline, small: true, onTap: () => goTo(context, '/download')),
+              ]),
             ]),
           )
         else if (u.isAdmin)
