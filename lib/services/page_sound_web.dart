@@ -117,24 +117,10 @@ void playPageFlip() {
     final v = 0.9 + _rng.nextDouble() * 0.2; // تنويع بسيط في السرعة والحدّة
     final d = 0.26 * v; // مدة السحبة
 
-    // ١) السحبة: هواء بيعدّي مع الورقة (الصوت بيعلى في التردد وهو بيقلّ)
-    _layer(c, filter: 'bandpass', from: 900 * v, to: 3800 * v, q: 0.9, at: t0, len: d, shape: (g, t) {
-      g.linearRampToValueAtTime(0.34, t + 0.025);
+    // حفّة ورق هادية: طبقة واحدة بتعلى وتنزل بالراحة
+    _layer(c, filter: 'lowpass', from: 1200 * v, to: 2600 * v, q: 0.5, at: t0, len: d, shape: (g, t) {
+      g.linearRampToValueAtTime(0.12, t + d * 0.4);
       g.exponentialRampToValueAtTime(0.001, t + d);
-    });
-
-    // ٢) خشخشة الورق: نبضات قصيرة عالية التردد
-    _layer(c, filter: 'highpass', from: 3200, to: 3200, q: 0.7, at: t0, len: d, shape: (g, t) {
-      for (final p in const [(0.02, 0.11), (0.07, 0.07), (0.12, 0.09), (0.16, 0.05)]) {
-        g.linearRampToValueAtTime(p.$2, t + p.$1);
-        g.exponentialRampToValueAtTime(0.002, t + p.$1 + 0.035);
-      }
-    });
-
-    // ٣) هبوط الصفحة: تكّة خفيفة واطية في آخر التقليبة
-    _layer(c, filter: 'lowpass', from: 700, to: 700, q: 0.7, at: t0 + d - 0.05, len: 0.1, shape: (g, t) {
-      g.linearRampToValueAtTime(0.17, t + 0.006);
-      g.exponentialRampToValueAtTime(0.001, t + 0.09);
     });
   } catch (_) {
     // الصوت إضافة بس: أي مشكلة فيه تتجاهل

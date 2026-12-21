@@ -355,6 +355,13 @@ class _IssueBookScreenState extends State<IssueBookScreen> {
                       IconButton(tooltip: 'تصغير', color: Colors.white, icon: const Icon(Icons.zoom_out), onPressed: _z > 0 ? () => setState(() => _z--) : null),
                       IconButton(tooltip: 'تكبير', color: Colors.white, icon: const Icon(Icons.zoom_in), onPressed: _z < 3 ? () => setState(() => _z++) : null),
                       IconButton(tooltip: 'الصور المصغرة', color: Colors.white, icon: const Icon(Icons.grid_view), onPressed: () => setState(() => _thumbs = !_thumbs)),
+                      if (context.app.soundAvailable)
+                        IconButton(
+                          tooltip: context.app.soundOn ? 'اقفل صوت التقليب' : 'شغّل صوت التقليب',
+                          color: Colors.white,
+                          icon: Icon(context.app.soundOn ? Icons.volume_up_outlined : Icons.volume_off_outlined),
+                          onPressed: () => setState(() => context.app.setSoundOn(!context.app.soundOn)),
+                        ),
                       LikeButton(issue: issue.n),
                     ]),
                   ),
