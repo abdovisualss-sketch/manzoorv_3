@@ -8,16 +8,9 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../config.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../widgets/form_builder.dart';
 
 const _scale = ['غير موافق بشدة', 'غير موافق', 'محايد', 'موافق', 'موافق بشدة'];
-
-/// قوالب جاهزة: اضغط على القالب وعدّل الأسئلة قبل النشر
-const _templates = {
-  'رضا عن المجلة (موافقة)': 'تصميم المجلة جذاب\nلغة المقالات واضحة وسهلة\nالمحتوى أضاف لي معلومات جديدة عن الإعاقة\nالتنقل بين الصفحات سهل\nأنصح زملائي بقراءتها\n* إيه اقتراحاتك للعدد الجاي؟',
-  'تقييم من ١ إلى ٥': '# قيّم تصميم المجلة\n# قيّم جودة المحتوى\n# قيّم سهولة الاستخدام\n# تقييمك العام\n* إيه أكتر حاجة عجبتك؟',
-  'نعم / لا': 'هل قرأت العدد الأول؟ | نعم | لا\nهل غيّرت المجلة نظرتك للإعاقة؟ | نعم | إلى حد ما | لا\nهل تحب تشارك في العدد الجاي؟ | نعم | لا',
-  'تقييم نشاط أو محاضرة': 'أهداف النشاط كانت واضحة\nالوقت كان مناسب\nاستفدت من النشاط\n# تقييمك العام للنشاط\n* إيه اللي محتاج يتحسن؟',
-};
 
 class SurveysScreen extends StatefulWidget {
   const SurveysScreen({super.key});
@@ -30,7 +23,6 @@ class _S extends State<SurveysScreen> {
   List<Map<String, dynamic>> list = [], rows = [];
   Map<String, dynamic>? open;
   final answers = <String, dynamic>{};
-  final title = TextEditingController(), questions = TextEditingController();
   bool results = false, busy = false;
   String msg = '', ai = '';
 
@@ -55,33 +47,40 @@ class _S extends State<SurveysScreen> {
 
   Future<void> load() async => list = await db.from('surveys').select().order('created_at', ascending: false);
 
-  Future<void> publish() async {
-    final qs = [
-      for (final line in questions.text.split('\n').map((l) => l.trim()).where((l) => l.isNotEmpty))
-        if (line.startsWith('*'))
-          {'t': 'text', 'q': line.substring(1).trim()}
-        else if (line.startsWith('#'))
-          {'t': 'rate', 'q': line.substring(1).trim()}
-        else if (line.contains('|'))
-          {'t': 'choice', 'q': line.split('|').first.trim(), 'o': line.split('|').skip(1).map((o) => o.trim()).toList()}
-        else
-          {'t': 'likert', 'q': line}
-    ];
-    if (title.text.trim().isEmpty || qs.isEmpty) {
-      msg = 'اكتب عنوان وسؤال واحد على الأقل';
-      return;
-    }
-    await db.from('surveys').insert({'title': title.text.trim(), 'questions': qs});
-    title.clear();
-    questions.clear();
+  Future<bool> publish(String title, List<Map<String, dynamic>> qs) async {
+    var ok = false;
+    await run(() async {
+      await db.from('surveys').insert({'title': title, 'questions': qs});
+      ok = true;
+      await load();
+      msg = 'اتنشر الاستبيان';
+    });
+    return ok;
+  }
+
+  Future<void> remove(Map<String, dynamic> s) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('مسح الاستبيان؟'),
+        content: Text('هيتمسح «${s['title']}» بكل الردود اللي عليه، ومش هينفع ترجّعه.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('إلغاء')),
+          TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('امسح')),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    await db.from('surveys').delete().eq('id', s['id']);
     await load();
-    msg = 'اتنشر الاستبيان';
+    msg = 'اتمسح الاستبيان';
   }
 
   Future<void> send() async {
     final qs = open!['questions'] as List;
     for (var i = 0; i < qs.length; i++) {
-      if (qs[i]['t'] != 'text' && answers['$i'] == null) {
+      final v = answers['$i'];
+      if ((qs[i]['r'] ?? qs[i]['t'] != 'text') == true && (v == null || (v is String && v.trim().isEmpty) || (v is List && v.isEmpty))) {
         msg = 'جاوب على السؤال رقم ${arNum(i + 1)}';
         return;
       }
@@ -148,10 +147,18 @@ class _S extends State<SurveysScreen> {
     if (!results) {
       return [
         head,
-        if (q['t'] == 'text')
-          TextField(maxLines: 3, maxLength: 500, onChanged: (v) => answers['$i'] = v, decoration: const InputDecoration(border: OutlineInputBorder()))
+        if (q['t'] == 'text' || q['t'] == 'short')
+          TextField(maxLines: q['t'] == 'short' ? 1 : 3, maxLength: 500, onChanged: (v) => answers['$i'] = v, decoration: const InputDecoration(border: OutlineInputBorder()))
         else
           Wrap(spacing: 8, runSpacing: 8, children: [
+            if (q['t'] == 'check')
+              for (final o in options)
+                FilterChip(
+                  label: Text(o),
+                  selected: (answers['$i'] as List? ?? []).contains(o),
+                  onSelected: (on) => setState(() => answers['$i'] = [...(answers['$i'] as List? ?? []).where((x) => x != o), if (on) o]),
+                )
+            else
             for (var j = 0; j < options.length; j++)
               ChoiceChip(
                 label: Text(options[j]),
@@ -162,7 +169,7 @@ class _S extends State<SurveysScreen> {
       ];
     }
     final got = [for (final r in rows) if ((r['answers'] as Map)['$i'] != null) (r['answers'] as Map)['$i']];
-    if (q['t'] == 'text') {
+    if (q['t'] == 'text' || q['t'] == 'short') {
       return [head, for (final t in got) Text('• $t', style: bodyStyle(pal.fg, 15))];
     }
     String stats = '';
@@ -176,7 +183,7 @@ class _S extends State<SurveysScreen> {
     return [
       head,
       if (stats.isNotEmpty) Text(stats, style: bodyStyle(pal.muted, 14)),
-      for (var j = 0; j < options.length; j++) bar(pal, options[j], got.where((a) => a == (numeric ? j + 1 : options[j])).length, got.length),
+      for (var j = 0; j < options.length; j++) bar(pal, options[j], got.where((a) => a is List ? a.contains(options[j]) : a == (numeric ? j + 1 : options[j])).length, got.length),
     ];
   }
 
@@ -209,6 +216,8 @@ class _S extends State<SurveysScreen> {
                         shadowColor: pal.y,
                         child: Wrap(spacing: 12, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
                           Text(x['title'] as String, style: bodyStyle(pal.fg, 18, w: FontWeight.w700)),
+                          if (x['is_open'] != true) Text('(الردود مقفولة)', style: bodyStyle(pal.muted, 14)),
+                          if (owner) NBtn(label: 'مسح', icon: Icons.delete_outline, small: true, kind: BtnKind.outline, onTap: busy ? null : () => run(() => remove(x))),
                           if (x['is_open'] == true) NBtn(label: 'ابدأ', small: true, onTap: busy ? null : () => run(() => start(x))),
                           if (owner) NBtn(label: 'النتائج', small: true, kind: BtnKind.outline, onTap: busy ? null : () => run(() => showResults(x))),
                           if (owner)
@@ -219,25 +228,7 @@ class _S extends State<SurveysScreen> {
                         ]),
                       ),
                     ),
-                  if (owner) ...[
-                    const SizedBox(height: 32),
-                    Text('انشر استبيان جديد', style: headStyle(pal.fg, 22)),
-                    Wrap(spacing: 8, runSpacing: 8, children: [
-                      for (final t in _templates.entries)
-                        ActionChip(
-                          label: Text(t.key),
-                          onPressed: () {
-                            title.text = t.key;
-                            questions.text = t.value;
-                          },
-                        ),
-                    ]),
-                    TextField(controller: title, decoration: const InputDecoration(labelText: 'عنوان الاستبيان')),
-                    const SizedBox(height: 12),
-                    TextField(controller: questions, minLines: 6, maxLines: 14, decoration: const InputDecoration(border: OutlineInputBorder(), alignLabelWithHint: true, labelText: 'كل سؤال في سطر', helperText: 'عادي = مقياس خماسي، «سؤال | نعم | لا» = اختيارات، «# سؤال» = تقييم ١–٥، «* سؤال» = مقالي', helperMaxLines: 2)),
-                    const SizedBox(height: 12),
-                    NBtn(label: 'نشر', loading: busy, onTap: busy ? null : () => run(publish)),
-                  ],
+                  if (owner) FormBuilder(onPublish: publish),
                 ] else ...[
                   if (showing) Text('عدد الردود: ${arNum(rows.length)}${a == null ? '' : ' | ألفا كرونباخ: ${a.toStringAsFixed(2)}'}', style: bodyStyle(pal.fg, 16)),
                   for (var i = 0; i < (s['questions'] as List).length; i++) ...question(pal, i, (s['questions'] as List)[i] as Map),
