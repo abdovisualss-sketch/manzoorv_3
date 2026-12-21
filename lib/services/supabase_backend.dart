@@ -702,6 +702,8 @@ class SupabaseBackend implements Backend {
       return await _client.functions.invoke(fn, body: body);
     } on sb.FunctionException catch (e) {
       if (e.status == 429) throw const RateLimitedException();
+      final d = e.details;
+      if (d is Map && d['error'] == 'mail') throw const MailFailedException();
       rethrow;
     }
   }

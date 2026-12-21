@@ -52,6 +52,11 @@ class RateLimitedException implements Exception {
   String toString() => 'RateLimitedException';
 }
 
+/// خدمة الإيميل رفضت رسالة التأكيد
+class MailFailedException implements Exception {
+  const MailFailedException();
+}
+
 /// ملف اتختار من الجهاز عشان يترفع (اسمه + محتواه)
 class UploadFile {
   const UploadFile(this.name, this.bytes);

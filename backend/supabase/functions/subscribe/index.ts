@@ -53,7 +53,7 @@ Deno.serve(async (req) => {
   const byIp = await limit(admin, "sub_ip", ip, 5, TEN_MIN);
   if (!byIp.ok) return tooMany(byIp.retryAfter);
 
-  const { data: existing } = await admin.from("subscribers").select("status").eq("email", email).maybeSingle();
+  const { data: existing } = await admin.from("subscribers").select("status, token").eq("email", email).maybeSingle();
   if (existing?.status === "active") {
     // مشترك فعلًا: بنحدّث الأنواع بس (من غير إيميل تأكيد جديد)
     await admin.from("subscribers").update({ topics }).eq("email", email);
@@ -68,7 +68,8 @@ Deno.serve(async (req) => {
   const site = await limit(admin, "confirm_global", "all", MAX_CONFIRM_PER_DAY, DAY);
   if (!site.ok) return tooMany(site.retryAfter);
 
-  const token = crypto.randomUUID();
+  // لو لسه مستني تأكيد بنستخدم نفس الـtoken، عشان لينك أي إيميل قديم يفضل شغّال
+  const token = existing?.status === "pending" && existing.token ? existing.token : crypto.randomUUID();
   const { error } = await admin
     .from("subscribers")
     .upsert({ email, topics, status: "pending", token }, { onConflict: "email" });
@@ -79,7 +80,7 @@ Deno.serve(async (req) => {
 
   const link = `${SUPABASE_URL}/functions/v1/confirm?token=${token}`;
   try {
-    const r = await sendMails([{
+    const result = await sendMails([{
       to: email,
       subject: "أكّد اشتراكك في مجلة منظور",
       html: layout({
@@ -88,10 +89,12 @@ Deno.serve(async (req) => {
         button: { label: "أكّد اشتراكي", url: esc(link) },
       }),
     }]);
-    // sendMails مبترميش استثناء لو Resend رفض الإرسال، فلازم نفحص النتيجة بنفسنا
-    if (r.failed > 0) return json({ error: "mail" }, 502);
+    // sendMails مش بترمي خطأ لو المزوّد رفض الرسالة، فلازم نفحص النتيجة بنفسنا
+    if (result.sent === 0) throw new Error("mail_rejected");
   } catch (e) {
     console.error(e);
+    // اشتراك جديد وإيميله ما اتبعتش: نمسحه عشان ما يفضلش «مستني تأكيد»
+    if (!existing) await admin.from("subscribers").delete().eq("email", email).eq("status", "pending");
     return json({ error: "mail" }, 502);
   }
   return json({ status: "pending" });

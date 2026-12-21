@@ -72,6 +72,8 @@ class _SubscribeCardState extends State<SubscribeCard> {
       showToast(context, st == 'pending' ? 'بعتنالك إيميل تأكيد. دوس على اللينك اللي فيه.' : (app.backend.remote ? 'اشتراكك اتفعّل.' : 'اتحفظ اشتراكك على الجهاز.'));
     } on RateLimitedException {
       if (mounted) setState(() => _err = 'طلبات كتير في وقت قصير. استنى شوية وجرّب تاني.');
+    } on MailFailedException {
+      if (mounted) setState(() => _err = 'مقدرناش نبعت إيميل التأكيد دلوقتي. جرّب تاني بعد شوية.');
     } catch (_) {
       if (mounted) setState(() => _err = 'مقدرناش نسجّل اشتراكك دلوقتي. جرّب تاني بعد شوية.');
     } finally {
@@ -134,12 +136,12 @@ class _SubscribeCardState extends State<SubscribeCard> {
             ),
           ),
         ),
-        NBtn(label: sub == null ? 'اشترك' : 'حدّث اشتراكي', icon: Icons.mark_email_unread_outlined, kind: onDark ? BtnKind.yellow : BtnKind.accent, small: true, loading: _busy, onTap: _submit),
+        NBtn(label: sub == null ? 'اشترك' : (sub.status == 'pending' ? 'ابعت اللينك تاني' : 'حدّث اشتراكي'), icon: Icons.mark_email_unread_outlined, kind: onDark ? BtnKind.yellow : BtnKind.accent, small: true, loading: _busy, onTap: _submit),
       ]),
       if (_err != null) FormMsg(_err!, onDark: onDark),
       if (sub != null) ...[
         const SizedBox(height: 12),
-        Text(sub.status == 'pending' ? 'مستني تأكيدك: افتح الإيميل اللي بعتناهولك ودوس على اللينك.' : 'مشترك: $topics هتوصلك على ${sub.email}.', textAlign: widget.compact ? TextAlign.center : TextAlign.start, style: bodyStyle(fg, 15.5, w: FontWeight.w700, height: 1.7)),
+        Text(sub.status == 'pending' ? 'مستني تأكيدك: افتح الإيميل اللي بعتناهولك ودوس على اللينك. لو مش لاقيه بص في الرسائل غير المرغوبة (Spam).' : 'مشترك: $topics هتوصلك على ${sub.email}.', textAlign: widget.compact ? TextAlign.center : TextAlign.start, style: bodyStyle(fg, 15.5, w: FontWeight.w700, height: 1.7)),
         Tap(
           onTap: _cancel,
           label: 'إلغاء الاشتراك',

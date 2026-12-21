@@ -779,6 +779,33 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
     notifyListeners();
   }
 
+  /// صفحة /subscribed بتناديها بعد ما المستخدم يدوس على لينك في الإيميل
+  Future<void> applyEmailLink(String status) async {
+    if (status == 'confirmed' && _sub != null) {
+      _sub = _sub!.copyWith(status: 'active');
+      await prefs.setString(_subKey, jsonEncode(_sub!.toJson()));
+    } else if (status == 'unsubscribed') {
+      _sub = null;
+      await prefs.remove(_subKey);
+    } else {
+      return;
+    }
+    notifyListeners();
+  }
+
+  // لما يرجع للتاب أو للتطبيق بعد ما يأكّد من الإيميل
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && _sub?.status == 'pending') _reloadSubscription();
+  }
+
+  Future<void> _reloadSubscription() async {
+    await prefs.reload(); // التأكيد ممكن يكون اتحفظ من تاب تاني
+    _sub = Subscription.tryParse(prefs.getString(_subKey));
+    notifyListeners();
+    await refreshSubscription();
+  }
+
   /// لو مسجّل دخول والسيرفر متوصّل: هات حالة اشتراكك الحقيقية (مثلًا بعد ما أكّدت من الإيميل)
   Future<void> refreshSubscription() async {
     final u = user;
