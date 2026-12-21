@@ -8,9 +8,8 @@ import 'package:material_ui/material_ui.dart';
 //  دايرتين بتنطّ، الشرطة بتتمسح جواهم، وبعدين هوب هوب وتدخل التطبيق
 // ─────────────────────────────────────────────────────────────
 
-/// على الويب في شاشة تحميل HTML جوه index.html، فمش محتاجين دي هناك.
-/// خلّيها true لو عايزها تظهر على الموقع كمان.
-const bool kSplashOnWeb = false;
+/// true = الحركة دي بتظهر على الموقع كمان، بعد شاشة التحميل اللي في web/index.html.
+const bool kSplashOnWeb = true;
 
 /// اسم المجلة تحت الدايرتين (منظور) والشعار الصغير. false = الدايرتين بس.
 const bool kSplashShowText = true;

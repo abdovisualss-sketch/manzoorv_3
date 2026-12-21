@@ -1,3 +1,5 @@
+import 'screens/stats_screen.dart';
+import 'services/analytics.dart';
 import 'dart:async';
 
 import 'package:flutter/gestures.dart';
@@ -61,6 +63,7 @@ Future<void> main() async {
   };
   runApp(ManzourApp(controller: controller, link: link));
   unawaited(controller.refresh()); // إشعارات + أنشطة + استقبال لحظي
+  unawaited(Analytics.track('open'));
   if (link == BackendLink.online) unawaited(_refreshSession(controller));
 }
 
@@ -97,7 +100,7 @@ class ManzourApp extends StatelessWidget {
       };
 
   /// المسارات المعروفة (أي حاجة غيرها بتفتح الرئيسية، فالشريط بيعتبرها «/»)
-  static const _known = {'/', '/login', '/read', '/why', '/myths', '/team', '/issues', '/activities', '/download', '/profile', '/settings', '/notifications', '/subscribed', '/users', '/glossary'};
+  static const _known = {'/', '/login', '/read', '/why', '/myths', '/team', '/issues', '/activities', '/download', '/profile', '/settings', '/notifications', '/subscribed', '/users', '/glossary', '/stats'};
 
   Route<void> _route(RouteSettings s) {
     // الاسم ممكن يجي معاه باراميترات (من لينكات الإيميل): /subscribed?s=confirmed
@@ -128,6 +131,8 @@ class ManzourApp extends StatelessWidget {
         page = const NotificationsScreen();
       case '/users':
         page = const UsersScreen();
+      case '/stats':
+        page = const StatsScreen();
       case '/glossary':
         page = GlossaryScreen(focus: s.arguments is String ? s.arguments as String : null);
       case '/subscribed':

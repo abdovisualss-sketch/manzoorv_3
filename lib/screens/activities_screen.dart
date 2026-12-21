@@ -1,4 +1,5 @@
 // الأنشطة (activities.html) + فورم «أضف نشاط جديد»
+import '../services/analytics.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -23,6 +24,12 @@ class _ActivitiesScreenState extends State<ActivitiesScreen> {
   String _code = '';
   ActivityKind _kind = ActivityKind.paper;
   final _t = TextEditingController(), _tm = TextEditingController(), _m = TextEditingController(), _s = TextEditingController(), _u = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    Analytics.track('activities');
+  }
 
   @override
   void dispose() {
@@ -257,6 +264,7 @@ class _ActivityCard extends StatelessWidget {
 
   /// بيفتح رابط النشاط التفاعلي برا التطبيق (http/https بس)
   Future<void> _open(BuildContext context) async {
+    Analytics.track('activity_start', ref: '${a.id}');
     final uri = Uri.tryParse(a.url ?? '');
     var ok = false;
     if (uri != null && (uri.scheme == 'https' || uri.scheme == 'http') && uri.host.isNotEmpty) {

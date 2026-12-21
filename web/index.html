@@ -29,6 +29,23 @@
 <style>body{margin:0;font-family:sans-serif}#seo{position:absolute;top:0;right:0;left:0;z-index:-1;padding:24px;line-height:1.8}#seo img{max-width:100%;height:auto}</style>
 </head>
 <body>
+  <div id="mz-splash"><i></i><i></i></div>
+  <style>
+    #mz-splash{position:fixed;inset:0;z-index:99999;background:#FF6B4B;
+      display:flex;align-items:center;justify-content:center;gap:14px}
+    #mz-splash i{width:34px;height:34px;border-radius:50%;background:#F4F1E9;
+      animation:mz-hop .9s ease-in-out infinite}
+    #mz-splash i+i{animation-delay:.15s}
+    @keyframes mz-hop{50%{transform:translateY(-18px)}}
+  </style>
+  <script>
+    (function () {
+      function hide() { var s = document.getElementById('mz-splash'); if (s) s.remove(); }
+      addEventListener('flutter-first-frame', hide);
+      setTimeout(hide, 20000); // لو Flutter محمّلش، ما نفضلش حابسين الزائر
+    })();
+  </script>
+
 <main id="seo">
 <h1>منظور - مجلة منظور</h1>
 <p>منظور: مجلة عربية بتغيّر نظرة المجتمع للإعاقة من الشفقة للفهم. اقرأ العدد الأول «الاختلاف لا يعني العجز» أونلاين أو نزّله PDF.</p>

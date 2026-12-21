@@ -214,6 +214,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               const SizedBox(height: 10),
               Wrap(spacing: 10, runSpacing: 10, children: [
                 NBtn(label: 'إدارة المستخدمين', icon: Icons.groups_outlined, kind: BtnKind.yellow, small: true, onTap: () => goTo(context, '/users')),
+                NBtn(label: 'مؤشرات منظور', icon: Icons.insights_outlined, kind: BtnKind.accent, small: true, onTap: () => goTo(context, '/stats')),
                 NBtn(label: 'حدّث نسخ التطبيق', icon: Icons.system_update_alt_outlined, kind: BtnKind.outline, small: true, onTap: () => goTo(context, '/download')),
               ]),
             ]),

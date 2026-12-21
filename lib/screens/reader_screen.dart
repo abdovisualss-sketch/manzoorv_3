@@ -1,4 +1,5 @@
 // قارئ العدد (read.html + js/reader.js): تقليب، تكبير، ملء الشاشة، صور مصغرة، وتكملة من آخر صفحة
+import '../services/analytics.dart';
 import 'dart:math';
 
 import 'package:flutter/foundation.dart';
@@ -49,6 +50,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
       }
     }
     _i = start;
+    Analytics.track('read_start', issue: _n);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       _afterGo(true);
@@ -64,6 +66,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
 
   void _afterGo(bool first) {
     context.app.saveLastPage(_n, _i);
+    if (_i == _pages.length - 1) Analytics.track('read_end', issue: _n);
     for (final k in [_i - 1, _i + 1]) {
       if (k >= 0 && k < _pages.length) precacheImage(AssetImage(_pages[k].src), context);
     }
@@ -239,6 +242,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
         if (_canFs) IconCircle(icon: _fs ? Icons.fullscreen_exit : Icons.fullscreen, label: 'ملء الشاشة', size: 40, onTap: _toggleFs),
         if (context.app.soundAvailable) IconCircle(icon: context.app.soundOn ? Icons.volume_up_outlined : Icons.volume_off_outlined, label: context.app.soundOn ? 'إيقاف صوت التقليب' : 'تشغيل صوت التقليب', size: 40, selected: context.app.soundOn, onTap: () => context.app.setSoundOn(!context.app.soundOn)),
         IconCircle(icon: Icons.grid_view, label: 'إظهار/إخفاء الصور المصغرة', size: 40, selected: _thumbs, onTap: () => setState(() => _thumbs = !_thumbs)),
+        LikeButton(issue: _n),
         if (_issue.pdf != null) NBtn(label: 'نزّل PDF', icon: Icons.file_download_outlined, kind: BtnKind.yellow, small: true, onTap: () => downloadIssue(context, _issue)),
       ]),
     );

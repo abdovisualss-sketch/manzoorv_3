@@ -5,6 +5,7 @@
 //   تطبيق أندرويد   ← بيعرض افتح الموقع + ويندوز
 //   تطبيق ويندوز    ← بيعرض افتح الموقع + أندرويد
 // يعني الخيار اللي إنت عليه أصلًا بيتخبّى، وخطواته كمان. الروابط بتتظبط في lib/config.dart.
+import '../services/analytics.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform, kIsWeb;
 import 'package:material_ui/material_ui.dart';
@@ -189,7 +190,10 @@ class _TargetCard extends StatelessWidget {
           icon: isWeb ? Icons.open_in_new : Icons.file_download_outlined,
           kind: best ? BtnKind.coral : BtnKind.accent,
           full: true,
-          onTap: () => _openLink(context, _urlFor(context, t)),
+          onTap: () {
+            if (!isWeb) Analytics.track('download', platform: t.id.name);
+            _openLink(context, _urlFor(context, t));
+          },
         ),
       ]),
     );
