@@ -881,6 +881,7 @@ class _Acct extends StatelessWidget {
           ),
         if (u == null) item('login', Icons.login, 'تسجيل الدخول / حساب جديد') else item('profile', Icons.person_outline, 'ملفي الشخصي'),
         item('notifications', Icons.notifications_none, 'الإشعارات'),
+        item('surveys', Icons.poll_outlined, 'الاستبانات'),
         item('download', Icons.file_download_outlined, 'حمّل التطبيق'),
         item('settings', Icons.settings_outlined, 'الإعدادات'),
         if (app.isOwner) item('users', Icons.groups_outlined, 'إدارة المستخدمين'),

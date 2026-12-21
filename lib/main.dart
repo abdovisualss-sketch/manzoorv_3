@@ -1,4 +1,5 @@
 import 'screens/stats_screen.dart';
+import 'screens/surveys_screen.dart';
 import 'services/analytics.dart';
 import 'dart:async';
 
@@ -100,7 +101,7 @@ class ManzourApp extends StatelessWidget {
       };
 
   /// المسارات المعروفة (أي حاجة غيرها بتفتح الرئيسية، فالشريط بيعتبرها «/»)
-  static const _known = {'/', '/login', '/read', '/why', '/myths', '/team', '/issues', '/activities', '/download', '/profile', '/settings', '/notifications', '/subscribed', '/users', '/glossary', '/stats'};
+  static const _known = {'/', '/login', '/read', '/why', '/myths', '/team', '/issues', '/activities', '/download', '/profile', '/settings', '/notifications', '/subscribed', '/users', '/glossary', '/stats', '/surveys'};
 
   Route<void> _route(RouteSettings s) {
     // الاسم ممكن يجي معاه باراميترات (من لينكات الإيميل): /subscribed?s=confirmed
@@ -133,6 +134,8 @@ class ManzourApp extends StatelessWidget {
         page = const UsersScreen();
       case '/stats':
         page = const StatsScreen();
+      case '/surveys':
+        page = const SurveysScreen();
       case '/glossary':
         page = GlossaryScreen(focus: s.arguments is String ? s.arguments as String : null);
       case '/subscribed':
