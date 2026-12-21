@@ -300,8 +300,18 @@ const kGlossary = <GlossaryTerm>[
 ];
 
 GlossaryTerm? glossaryById(String id) {
-  for (final t in kGlossary) {
+  for (final t in allGlossary) {
     if (t.id == id) return t;
+  }
+  // لو صفحة تانية بتنادي بـ id قديم من kGlossary بعد ما المصطلح اتنقل لقاعدة البيانات بـ uuid
+  for (final k in kGlossary) {
+    if (k.id == id) {
+      final key = normalizeArabic(k.term.trim());
+      for (final c in _custom) {
+        if (normalizeArabic(c.term.trim()) == key) return c;
+      }
+      return k;
+    }
   }
   return null;
 }
@@ -379,8 +389,19 @@ class _Matcher {
 List<GlossaryTerm> _custom = const [];
 List<_Matcher>? _matchersCache;
 
-/// كل المصطلحات: اللي جوه الكود وبعدها اللي اتضافت من الأدمن
-List<GlossaryTerm> get allGlossary => [...kGlossary, ..._custom];
+/// كل المصطلحات: اللي جوه الكود (وبتستبدلها نسخة قاعدة البيانات لو نفس الاسم) وبعدها أي مصطلح جديد من الأدمن
+List<GlossaryTerm> get allGlossary {
+  final customByTerm = <String, GlossaryTerm>{};
+  for (final t in _custom) {
+    final key = normalizeArabic(t.term.trim());
+    if (key.isNotEmpty) customByTerm[key] = t;
+  }
+  return [
+    for (final t in kGlossary)
+      customByTerm.remove(normalizeArabic(t.term.trim())) ?? t,
+    ...customByTerm.values,
+  ];
+}
 
 /// اللي اتضافت من الأدمن بس
 List<GlossaryTerm> get customGlossary => _custom;

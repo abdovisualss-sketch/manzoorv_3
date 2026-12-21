@@ -1,0 +1,588 @@
+jsonb_pretty
+"{
+    ""user"": {
+        ""provider"": ""email"",
+        ""providers"": [
+            ""email""
+        ]
+    },
+    ""buckets"": [
+        ""myths"",
+        ""cover"",
+        ""releases"",
+        ""glossary"",
+        ""issues""
+    ],
+    ""columns"": [
+        ""activities.id uuid"",
+        ""activities.issue integer"",
+        ""activities.title text"",
+        ""activities.time_text text"",
+        ""activities.materials text"",
+        ""activities.steps ARRAY"",
+        ""activities.created_at timestamp with time zone"",
+        ""activities.kind text"",
+        ""activities.url text"",
+        ""admins.user_id uuid"",
+        ""admins.created_at timestamp with time zone"",
+        ""app_releases.platform text"",
+        ""app_releases.version text"",
+        ""app_releases.url text"",
+        ""app_releases.file_name text"",
+        ""app_releases.updated_at timestamp with time zone"",
+        ""glossary_terms.id uuid"",
+        ""glossary_terms.term text"",
+        ""glossary_terms.english text"",
+        ""glossary_terms.group_key text"",
+        ""glossary_terms.short text"",
+        ""glossary_terms.body text"",
+        ""glossary_terms.example text"",
+        ""glossary_terms.aliases ARRAY"",
+        ""glossary_terms.image_url text"",
+        ""glossary_terms.image_alt text"",
+        ""glossary_terms.created_at timestamp with time zone"",
+        ""glossary_terms.updated_at timestamp with time zone"",
+        ""issues.n integer"",
+        ""issues.title text"",
+        ""issues.date_text text"",
+        ""issues.cover_url text"",
+        ""issues.pdf_url text"",
+        ""issues.created_at timestamp with time zone"",
+        ""issues.silent boolean"",
+        ""myths.id uuid"",
+        ""myths.issue integer"",
+        ""myths.claim text"",
+        ""myths.truth text"",
+        ""myths.image_url text"",
+        ""myths.slot text"",
+        ""myths.hidden boolean"",
+        ""myths.created_at timestamp with time zone"",
+        ""notices.id uuid"",
+        ""notices.kind text"",
+        ""notices.title text"",
+        ""notices.body text"",
+        ""notices.route text"",
+        ""notices.issue integer"",
+        ""notices.created_at timestamp with time zone"",
+        ""notices.notified_at timestamp with time zone"",
+        ""push_tokens.token text"",
+        ""push_tokens.platform text"",
+        ""push_tokens.topics ARRAY"",
+        ""push_tokens.created_at timestamp with time zone"",
+        ""push_tokens.last_seen_at timestamp with time zone"",
+        ""rate_events.id bigint"",
+        ""rate_events.bucket text"",
+        ""rate_events.key text"",
+        ""rate_events.created_at timestamp with time zone"",
+        ""site_content.key text"",
+        ""site_content.data jsonb"",
+        ""site_content.updated_at timestamp with time zone"",
+        ""subscribers.id uuid"",
+        ""subscribers.email text"",
+        ""subscribers.topics ARRAY"",
+        ""subscribers.status text"",
+        ""subscribers.token uuid"",
+        ""subscribers.created_at timestamp with time zone"",
+        ""subscribers.confirmed_at timestamp with time zone""
+    ],
+    ""policies"": [
+        {
+            ""cmd"": ""SELECT"",
+            ""qual"": ""true"",
+            ""roles"": [
+                ""public""
+            ],
+            ""tablename"": ""notices"",
+            ""permissive"": ""PERMISSIVE"",
+            ""policyname"": ""notices: الكل يقرأ"",
+            ""schemaname"": ""public"",
+            ""with_check"": null
+        },
+        {
+            ""cmd"": ""ALL"",
+            ""qual"": ""(((auth.jwt() -> 'app_metadata'::text) ->> 'role'::text) = 'admin'::text)"",
+            ""roles"": [
+                ""authenticated""
+            ],
+            ""tablename"": ""notices"",
+            ""permissive"": ""PERMISSIVE"",
+            ""policyname"": ""notices: المشرف يدير"",
+            ""schemaname"": ""public"",
+            ""with_check"": ""(((auth.jwt() -> 'app_metadata'::text) ->> 'role'::text) = 'admin'::text)""
+        },
+        {
+            ""cmd"": ""SELECT"",
+            ""qual"": ""(email = lower((auth.jwt() ->> 'email'::text)))"",
+            ""roles"": [
+                ""authenticated""
+            ],
+            ""tablename"": ""subscribers"",
+            ""permissive"": ""PERMISSIVE"",
+            ""policyname"": ""subscribers: اشتراكي أنا"",
+            ""schemaname"": ""public"",
+            ""with_check"": null
+        },
+        {
+            ""cmd"": ""ALL"",
+            ""qual"": ""is_admin()"",
+            ""roles"": [
+                ""authenticated""
+            ],
+            ""tablename"": ""notices"",
+            ""permissive"": ""PERMISSIVE"",
+            ""policyname"": ""Admins have full access"",
+            ""schemaname"": ""public"",
+            ""with_check"": ""is_admin()""
+        },
+        {
+            ""cmd"": ""ALL"",
+            ""qual"": ""is_admin()"",
+            ""roles"": [
+                ""authenticated""
+            ],
+            ""tablename"": ""push_tokens"",
+            ""permissive"": ""PERMISSIVE"",
+            ""policyname"": ""Admins have full access"",
+            ""schemaname"": ""public"",
+            ""with_check"": ""is_admin()""
+        },
+        {
+            ""cmd"": ""ALL"",
+            ""qual"": ""is_admin()"",
+            ""roles"": [
+                ""authenticated""
+            ],
+            ""tablename"": ""rate_events"",
+            ""permissive"": ""PERMISSIVE"",
+            ""policyname"": ""Admins have full access"",
+            ""schemaname"": ""public"",
+            ""with_check"": ""is_admin()""
+        },
+        {
+            ""cmd"": ""ALL"",
+            ""qual"": ""is_admin()"",
+            ""roles"": [
+                ""authenticated""
+            ],
+            ""tablename"": ""subscribers"",
+            ""permissive"": ""PERMISSIVE"",
+            ""policyname"": ""Admins have full access"",
+            ""schemaname"": ""public"",
+            ""with_check"": ""is_admin()""
+        },
+        {
+            ""cmd"": ""SELECT"",
+            ""qual"": ""true"",
+            ""roles"": [
+                ""public""
+            ],
+            ""tablename"": ""issues"",
+            ""permissive"": ""PERMISSIVE"",
+            ""policyname"": ""issues: الكل يقرأ"",
+            ""schemaname"": ""public"",
+            ""with_check"": null
+        },
+        {
+            ""cmd"": ""ALL"",
+            ""qual"": ""(((auth.jwt() -> 'app_metadata'::text) ->> 'role'::text) = 'admin'::text)"",
+            ""roles"": [
+                ""authenticated""
+            ],
+            ""tablename"": ""issues"",
+            ""permissive"": ""PERMISSIVE"",
+            ""policyname"": ""issues: المشرف يدير"",
+            ""schemaname"": ""public"",
+            ""with_check"": ""(((auth.jwt() -> 'app_metadata'::text) ->> 'role'::text) = 'admin'::text)""
+        },
+        {
+            ""cmd"": ""SELECT"",
+            ""qual"": ""(bucket_id = 'issues'::text)"",
+            ""roles"": [
+                ""public""
+            ],
+            ""tablename"": ""objects"",
+            ""permissive"": ""PERMISSIVE"",
+            ""policyname"": ""issues files: الكل يقرأ"",
+            ""schemaname"": ""storage"",
+            ""with_check"": null
+        },
+        {
+            ""cmd"": ""INSERT"",
+            ""qual"": null,
+            ""roles"": [
+                ""authenticated""
+            ],
+            ""tablename"": ""objects"",
+            ""permissive"": ""PERMISSIVE"",
+            ""policyname"": ""allow_upload_cover"",
+            ""schemaname"": ""storage"",
+            ""with_check"": ""(bucket_id = 'cover'::text)""
+        },
+        {
+            ""cmd"": ""ALL"",
+            ""qual"": ""true"",
+            ""roles"": [
+                ""authenticated""
+            ],
+            ""tablename"": ""site_content"",
+            ""permissive"": ""PERMISSIVE"",
+            ""policyname"": ""auth_write_site_content"",
+            ""schemaname"": ""public"",
+            ""with_check"": ""true""
+        },
+        {
+            ""cmd"": ""UPDATE"",
+            ""qual"": ""(bucket_id = 'cover'::text)"",
+            ""roles"": [
+                ""authenticated""
+            ],
+            ""tablename"": ""objects"",
+            ""permissive"": ""PERMISSIVE"",
+            ""policyname"": ""allow_update_cover"",
+            ""schemaname"": ""storage"",
+            ""with_check"": ""(bucket_id = 'cover'::text)""
+        },
+        {
+            ""cmd"": ""DELETE"",
+            ""qual"": ""(bucket_id = 'cover'::text)"",
+            ""roles"": [
+                ""authenticated""
+            ],
+            ""tablename"": ""objects"",
+            ""permissive"": ""PERMISSIVE"",
+            ""policyname"": ""allow_delete_cover"",
+            ""schemaname"": ""storage"",
+            ""with_check"": null
+        },
+        {
+            ""cmd"": ""SELECT"",
+            ""qual"": ""true"",
+            ""roles"": [
+                ""public""
+            ],
+            ""tablename"": ""app_releases"",
+            ""permissive"": ""PERMISSIVE"",
+            ""policyname"": ""releases: read for all"",
+            ""schemaname"": ""public"",
+            ""with_check"": null
+        },
+        {
+            ""cmd"": ""ALL"",
+            ""qual"": ""is_owner()"",
+            ""roles"": [
+                ""authenticated""
+            ],
+            ""tablename"": ""app_releases"",
+            ""permissive"": ""PERMISSIVE"",
+            ""policyname"": ""releases: owner writes"",
+            ""schemaname"": ""public"",
+            ""with_check"": ""is_owner()""
+        },
+        {
+            ""cmd"": ""INSERT"",
+            ""qual"": null,
+            ""roles"": [
+                ""authenticated""
+            ],
+            ""tablename"": ""objects"",
+            ""permissive"": ""PERMISSIVE"",
+            ""policyname"": ""releases bucket: owner uploads"",
+            ""schemaname"": ""storage"",
+            ""with_check"": ""((bucket_id = 'releases'::text) AND is_owner())""
+        },
+        {
+            ""cmd"": ""UPDATE"",
+            ""qual"": ""((bucket_id = 'releases'::text) AND is_owner())"",
+            ""roles"": [
+                ""authenticated""
+            ],
+            ""tablename"": ""objects"",
+            ""permissive"": ""PERMISSIVE"",
+            ""policyname"": ""releases bucket: owner updates"",
+            ""schemaname"": ""storage"",
+            ""with_check"": ""((bucket_id = 'releases'::text) AND is_owner())""
+        },
+        {
+            ""cmd"": ""DELETE"",
+            ""qual"": ""((bucket_id = 'releases'::text) AND is_owner())"",
+            ""roles"": [
+                ""authenticated""
+            ],
+            ""tablename"": ""objects"",
+            ""permissive"": ""PERMISSIVE"",
+            ""policyname"": ""releases bucket: owner deletes"",
+            ""schemaname"": ""storage"",
+            ""with_check"": null
+        },
+        {
+            ""cmd"": ""INSERT"",
+            ""qual"": null,
+            ""roles"": [
+                ""authenticated""
+            ],
+            ""tablename"": ""objects"",
+            ""permissive"": ""PERMISSIVE"",
+            ""policyname"": ""issues files: المشرف يرفع"",
+            ""schemaname"": ""storage"",
+            ""with_check"": ""((bucket_id = 'issues'::text) AND (((auth.jwt() -> 'app_metadata'::text) ->> 'role'::text) = 'admin'::text))""
+        },
+        {
+            ""cmd"": ""UPDATE"",
+            ""qual"": ""((bucket_id = 'issues'::text) AND (((auth.jwt() -> 'app_metadata'::text) ->> 'role'::text) = 'admin'::text))"",
+            ""roles"": [
+                ""authenticated""
+            ],
+            ""tablename"": ""objects"",
+            ""permissive"": ""PERMISSIVE"",
+            ""policyname"": ""issues files: المشرف يستبدل"",
+            ""schemaname"": ""storage"",
+            ""with_check"": ""((bucket_id = 'issues'::text) AND (((auth.jwt() -> 'app_metadata'::text) ->> 'role'::text) = 'admin'::text))""
+        },
+        {
+            ""cmd"": ""SELECT"",
+            ""qual"": ""true"",
+            ""roles"": [
+                ""public""
+            ],
+            ""tablename"": ""myths"",
+            ""permissive"": ""PERMISSIVE"",
+            ""policyname"": ""myths: الكل يقرأ"",
+            ""schemaname"": ""public"",
+            ""with_check"": null
+        },
+        {
+            ""cmd"": ""ALL"",
+            ""qual"": ""(((auth.jwt() -> 'app_metadata'::text) ->> 'role'::text) = 'admin'::text)"",
+            ""roles"": [
+                ""authenticated""
+            ],
+            ""tablename"": ""myths"",
+            ""permissive"": ""PERMISSIVE"",
+            ""policyname"": ""myths: المشرف يدير"",
+            ""schemaname"": ""public"",
+            ""with_check"": ""(((auth.jwt() -> 'app_metadata'::text) ->> 'role'::text) = 'admin'::text)""
+        },
+        {
+            ""cmd"": ""SELECT"",
+            ""qual"": ""(bucket_id = 'myths'::text)"",
+            ""roles"": [
+                ""public""
+            ],
+            ""tablename"": ""objects"",
+            ""permissive"": ""PERMISSIVE"",
+            ""policyname"": ""myths files: الكل يقرأ"",
+            ""schemaname"": ""storage"",
+            ""with_check"": null
+        },
+        {
+            ""cmd"": ""INSERT"",
+            ""qual"": null,
+            ""roles"": [
+                ""authenticated""
+            ],
+            ""tablename"": ""objects"",
+            ""permissive"": ""PERMISSIVE"",
+            ""policyname"": ""myths files: المشرف يرفع"",
+            ""schemaname"": ""storage"",
+            ""with_check"": ""((bucket_id = 'myths'::text) AND (((auth.jwt() -> 'app_metadata'::text) ->> 'role'::text) = 'admin'::text))""
+        },
+        {
+            ""cmd"": ""UPDATE"",
+            ""qual"": ""((bucket_id = 'myths'::text) AND (((auth.jwt() -> 'app_metadata'::text) ->> 'role'::text) = 'admin'::text))"",
+            ""roles"": [
+                ""authenticated""
+            ],
+            ""tablename"": ""objects"",
+            ""permissive"": ""PERMISSIVE"",
+            ""policyname"": ""myths files: المشرف يستبدل"",
+            ""schemaname"": ""storage"",
+            ""with_check"": ""((bucket_id = 'myths'::text) AND (((auth.jwt() -> 'app_metadata'::text) ->> 'role'::text) = 'admin'::text))""
+        },
+        {
+            ""cmd"": ""DELETE"",
+            ""qual"": ""((bucket_id = 'myths'::text) AND (((auth.jwt() -> 'app_metadata'::text) ->> 'role'::text) = 'admin'::text))"",
+            ""roles"": [
+                ""authenticated""
+            ],
+            ""tablename"": ""objects"",
+            ""permissive"": ""PERMISSIVE"",
+            ""policyname"": ""myths files: المشرف يحذف"",
+            ""schemaname"": ""storage"",
+            ""with_check"": null
+        },
+        {
+            ""cmd"": ""SELECT"",
+            ""qual"": ""true"",
+            ""roles"": [
+                ""public""
+            ],
+            ""tablename"": ""site_content"",
+            ""permissive"": ""PERMISSIVE"",
+            ""policyname"": ""public_read_site_content"",
+            ""schemaname"": ""public"",
+            ""with_check"": null
+        },
+        {
+            ""cmd"": ""SELECT"",
+            ""qual"": ""((bucket_id = 'releases'::text) AND is_owner())"",
+            ""roles"": [
+                ""authenticated""
+            ],
+            ""tablename"": ""objects"",
+            ""permissive"": ""PERMISSIVE"",
+            ""policyname"": ""releases bucket: owner reads"",
+            ""schemaname"": ""storage"",
+            ""with_check"": null
+        },
+        {
+            ""cmd"": ""SELECT"",
+            ""qual"": ""(auth.uid() = user_id)"",
+            ""roles"": [
+                ""authenticated""
+            ],
+            ""tablename"": ""admins"",
+            ""permissive"": ""PERMISSIVE"",
+            ""policyname"": ""Users can check their own admin status"",
+            ""schemaname"": ""public"",
+            ""with_check"": null
+        },
+        {
+            ""cmd"": ""SELECT"",
+            ""qual"": ""true"",
+            ""roles"": [
+                ""public""
+            ],
+            ""tablename"": ""glossary_terms"",
+            ""permissive"": ""PERMISSIVE"",
+            ""policyname"": ""glossary: read for all"",
+            ""schemaname"": ""public"",
+            ""with_check"": null
+        },
+        {
+            ""cmd"": ""ALL"",
+            ""qual"": ""is_glossary_editor()"",
+            ""roles"": [
+                ""authenticated""
+            ],
+            ""tablename"": ""glossary_terms"",
+            ""permissive"": ""PERMISSIVE"",
+            ""policyname"": ""glossary: editors write"",
+            ""schemaname"": ""public"",
+            ""with_check"": ""is_glossary_editor()""
+        },
+        {
+            ""cmd"": ""INSERT"",
+            ""qual"": null,
+            ""roles"": [
+                ""authenticated""
+            ],
+            ""tablename"": ""objects"",
+            ""permissive"": ""PERMISSIVE"",
+            ""policyname"": ""glossary bucket: editors upload"",
+            ""schemaname"": ""storage"",
+            ""with_check"": ""((bucket_id = 'glossary'::text) AND is_glossary_editor())""
+        },
+        {
+            ""cmd"": ""UPDATE"",
+            ""qual"": ""((bucket_id = 'glossary'::text) AND is_glossary_editor())"",
+            ""roles"": [
+                ""authenticated""
+            ],
+            ""tablename"": ""objects"",
+            ""permissive"": ""PERMISSIVE"",
+            ""policyname"": ""glossary bucket: editors update"",
+            ""schemaname"": ""storage"",
+            ""with_check"": ""((bucket_id = 'glossary'::text) AND is_glossary_editor())""
+        },
+        {
+            ""cmd"": ""DELETE"",
+            ""qual"": ""((bucket_id = 'glossary'::text) AND is_glossary_editor())"",
+            ""roles"": [
+                ""authenticated""
+            ],
+            ""tablename"": ""objects"",
+            ""permissive"": ""PERMISSIVE"",
+            ""policyname"": ""glossary bucket: editors delete"",
+            ""schemaname"": ""storage"",
+            ""with_check"": null
+        },
+        {
+            ""cmd"": ""SELECT"",
+            ""qual"": ""true"",
+            ""roles"": [
+                ""public""
+            ],
+            ""tablename"": ""activities"",
+            ""permissive"": ""PERMISSIVE"",
+            ""policyname"": ""activities: الكل يقرأ"",
+            ""schemaname"": ""public"",
+            ""with_check"": null
+        },
+        {
+            ""cmd"": ""ALL"",
+            ""qual"": ""(lower((auth.jwt() ->> 'email'::text)) = 'abdovisualss@gmail.com'::text)"",
+            ""roles"": [
+                ""authenticated""
+            ],
+            ""tablename"": ""activities"",
+            ""permissive"": ""PERMISSIVE"",
+            ""policyname"": ""activities: المشرف يدير"",
+            ""schemaname"": ""public"",
+            ""with_check"": ""(lower((auth.jwt() ->> 'email'::text)) = 'abdovisualss@gmail.com'::text)""
+        },
+        {
+            ""cmd"": ""ALL"",
+            ""qual"": ""is_admin()"",
+            ""roles"": [
+                ""authenticated""
+            ],
+            ""tablename"": ""activities"",
+            ""permissive"": ""PERMISSIVE"",
+            ""policyname"": ""Admins have full access"",
+            ""schemaname"": ""public"",
+            ""with_check"": ""is_admin()""
+        },
+        {
+            ""cmd"": ""ALL"",
+            ""qual"": ""is_admin()"",
+            ""roles"": [
+                ""authenticated""
+            ],
+            ""tablename"": ""issues"",
+            ""permissive"": ""PERMISSIVE"",
+            ""policyname"": ""Admins have full access"",
+            ""schemaname"": ""public"",
+            ""with_check"": ""is_admin()""
+        },
+        {
+            ""cmd"": ""ALL"",
+            ""qual"": ""is_admin()"",
+            ""roles"": [
+                ""authenticated""
+            ],
+            ""tablename"": ""myths"",
+            ""permissive"": ""PERMISSIVE"",
+            ""policyname"": ""Admins have full access"",
+            ""schemaname"": ""public"",
+            ""with_check"": ""is_admin()""
+        },
+        {
+            ""cmd"": ""DELETE"",
+            ""qual"": ""((bucket_id = 'issues'::text) AND (((auth.jwt() -> 'app_metadata'::text) ->> 'role'::text) = 'admin'::text))"",
+            ""roles"": [
+                ""authenticated""
+            ],
+            ""tablename"": ""objects"",
+            ""permissive"": ""PERMISSIVE"",
+            ""policyname"": ""issues files: المشرف يحذف"",
+            ""schemaname"": ""storage"",
+            ""with_check"": null
+        }
+    ],
+    ""functions"": [
+        ""CREATE OR REPLACE FUNCTION public.admin_list_users()\n RETURNS TABLE(id uuid, email text, name text, avatar_url text, provider text, created_at timestamp with time zone, last_sign_in_at timestamp with time zone, confirmed boolean, role text)\n LANGUAGE plpgsql\n STABLE SECURITY DEFINER\n SET search_path TO 'public', 'auth'\nAS $function$\r\nbegin\r\n  if not public.is_owner() then\r\n    raise exception 'forbidden' using errcode = '42501';\r\n  end if;\r\n\r\n  return query\r\n  select\r\n    u.id,\r\n    coalesce(u.email, '')::text,\r\n    coalesce(\r\n      nullif(u.raw_user_meta_data ->> 'name', ''),\r\n      nullif(u.raw_user_meta_data ->> 'full_name', ''),\r\n      nullif(split_part(coalesce(u.email, ''), '@', 1), ''),\r\n      'مستخدم'\r\n    )::text,\r\n    nullif(u.raw_user_meta_data ->> 'avatar_url', '')::text,\r\n    coalesce(u.raw_app_meta_data ->> 'provider', 'email')::text,\r\n    u.created_at,\r\n    u.last_sign_in_at,\r\n    (u.email_confirmed_at is not null),\r\n    (case\r\n       when u.raw_app_meta_data ->> 'owner' = 'true' then 'owner'\r\n       when u.raw_app_meta_data ->> 'role' = 'admin' then 'admin'\r\n       else 'user'\r\n     end)::text\r\n  from auth.users u\r\n  order by\r\n    (u.raw_app_meta_data ->> 'owner' = 'true') desc nulls last,\r\n    u.created_at desc;\r\nend;\r\n$function$\n"",
+        ""CREATE OR REPLACE FUNCTION public.admin_set_role(target uuid, make_admin boolean)\n RETURNS void\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public', 'auth'\nAS $function$\r\nbegin\r\n  if not public.is_owner() then\r\n    raise exception 'forbidden' using errcode = '42501';\r\n  end if;\r\n  if target = auth.uid() then\r\n    raise exception 'self';\r\n  end if;\r\n  if exists (select 1 from auth.users u where u.id = target and u.raw_app_meta_data ->> 'owner' = 'true') then\r\n    raise exception 'owner';\r\n  end if;\r\n\r\n  if make_admin then\r\n    update auth.users u\r\n       set raw_app_meta_data = coalesce(u.raw_app_meta_data, '{}'::jsonb) || jsonb_build_object('role', 'admin')\r\n     where u.id = target;\r\n  else\r\n    update auth.users u\r\n       set raw_app_meta_data = coalesce(u.raw_app_meta_data, '{}'::jsonb) - 'role'\r\n     where u.id = target;\r\n  end if;\r\n\r\n  if not found then\r\n    raise exception 'notfound';\r\n  end if;\r\nend;\r\n$function$\n"",
+        ""CREATE OR REPLACE FUNCTION public.is_admin()\n RETURNS boolean\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\r\n  select exists (\r\n    select 1\r\n    from public.admins\r\n    where user_id = auth.uid()\r\n  );\r\n$function$\n"",
+        ""CREATE OR REPLACE FUNCTION public.is_glossary_editor()\n RETURNS boolean\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO 'public', 'auth'\nAS $function$\r\n  select exists (\r\n    select 1 from auth.users u\r\n    where u.id = auth.uid()\r\n      and (u.raw_app_meta_data ->> 'owner' = 'true' or u.raw_app_meta_data ->> 'role' = 'admin')\r\n  );\r\n$function$\n""
+    ]
+}"
