@@ -219,6 +219,9 @@ class _IssueBookScreenState extends State<IssueBookScreen> {
   int _page = 0;
   bool _resumed = false, _thumbs = false, _ended = false;
   int _z = 0;
+  late final PdfDocumentRef _doc = (widget.issue.pdf ?? '').startsWith('assets/')
+      ? PdfDocumentRefAsset(widget.issue.pdf!)
+      : PdfDocumentRefUri(Uri.parse(widget.issue.pdf ?? ''), preferRangeAccess: true);
 
   @override
   void initState() {
@@ -304,7 +307,7 @@ class _IssueBookScreenState extends State<IssueBookScreen> {
                     child: Padding(
                       padding: const EdgeInsets.all(12),
                       child: Stack(fit: StackFit.expand, children: [LayoutBuilder(builder: (c, box) {
-                        final spread = PageFlipView.shouldSpread(box.biggest, ratio);
+                        const spread = false; // صفحة واحدة: وضع الصفحتين كان بيعرض صفحات غلط وقت التقليب
                         return Center(
                           child: AspectRatio(
                             aspectRatio: spread ? ratio * 2 : ratio,
@@ -389,11 +392,11 @@ class _IssueBookScreenState extends State<IssueBookScreen> {
         ],
       ),
       body: local
-          ? PdfDocumentViewBuilder.asset(issue.pdf!, builder: book)
+          ? PdfDocumentViewBuilder(documentRef: _doc, builder: book)
           : !valid
               ? Center(child: Text('رابط الملف مش صالح.', style: bodyStyle(Colors.white, 16)))
               // preferRangeAccess: بينزّل أجزاء الصفحات المطلوبة بس بدل الملف كله
-              : PdfDocumentViewBuilder.uri(uri, preferRangeAccess: true, builder: book),
+              : PdfDocumentViewBuilder(documentRef: _doc, builder: book),
     );
   }
 }
