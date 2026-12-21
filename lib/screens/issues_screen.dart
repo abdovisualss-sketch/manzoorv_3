@@ -6,6 +6,7 @@ import 'package:pdfrx/pdfrx.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../data/content.dart';
+import '../services/analytics.dart';
 import '../services/backend.dart';
 import '../services/pdf.dart';
 import '../theme.dart';
@@ -189,11 +190,25 @@ Future<UploadFile?> _pickUploadFile(BuildContext context, List<String> exts) asy
 
 String _fileSize(UploadFile f) => '${f.name} · ${(f.bytes.lengthInBytes / 1048576).toStringAsFixed(1)} MB';
 
+/// مسار /read: كل أزرار القراءة في التطبيق بتفتح نفس قارئ الأعداد
+class IssueReader extends StatelessWidget {
+  const IssueReader({super.key, required this.args});
+  final ReaderArgs args;
+
+  @override
+  Widget build(BuildContext context) {
+    final all = context.app.issues;
+    final issue = all.firstWhere((x) => x.n == args.issue, orElse: () => all.first);
+    return IssueBookScreen(issue, page: args.page);
+  }
+}
+
 // ===== عارض الكتاب: صفحات بتتقلّب 3D زي الكندل، لكل الأعداد المنشورة (PDF) =====
 // الكتاب عربي: الكعب يمين، والصفحة الجاية على الشمال (reverse). على الشاشات العريضة بيتفتح صفحتين زي الكتاب.
 class IssueBookScreen extends StatefulWidget {
-  const IssueBookScreen(this.issue, {super.key});
+  const IssueBookScreen(this.issue, {super.key, this.page});
   final Issue issue;
+  final int? page; // رقم الصفحة من ١، ولو فاضي بنكمّل من آخر صفحة
 
   @override
   State<IssueBookScreen> createState() => _IssueBookScreenState();
@@ -202,6 +217,26 @@ class IssueBookScreen extends StatefulWidget {
 class _IssueBookScreenState extends State<IssueBookScreen> {
   final _ctrl = PageFlipController();
   int _page = 0;
+  bool _resumed = false, _thumbs = false, _ended = false;
+  int _z = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    Analytics.track('read_start', issue: widget.issue.n);
+  }
+
+  void _resume(int total) {
+    if (_resumed) return;
+    _resumed = true;
+    final start = ((widget.page != null ? widget.page! - 1 : context.app.lastPage(widget.issue.n) ?? 0)).clamp(0, total - 1);
+    if (start == 0) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _ctrl.jumpTo(start);
+      setState(() => _page = start);
+    });
+  }
 
   @override
   void dispose() {
@@ -255,31 +290,20 @@ class _IssueBookScreenState extends State<IssueBookScreen> {
     final issue = widget.issue;
     final uri = Uri.tryParse(issue.pdf ?? '');
     final valid = uri != null && (uri.scheme == 'https' || uri.scheme == 'http') && uri.host.isNotEmpty;
-    return Scaffold(
-      backgroundColor: const Color(0xFF12281F),
-      appBar: AppBar(
-        backgroundColor: kDeepGreen,
-        foregroundColor: Colors.white,
-        title: Text('العدد ${arNum(issue.n)} · ${issue.title}'),
-        actions: [
-          IconButton(tooltip: 'نزّل الـPDF', icon: const Icon(Icons.file_download_outlined), onPressed: () => _launchIssuePdf(context, issue)),
-        ],
-      ),
-      body: !valid
-          ? Center(child: Text('رابط الملف مش صالح.', style: bodyStyle(Colors.white, 16)))
-          : PdfDocumentViewBuilder.uri(
-              uri,
-              builder: (context, document) {
+    final local = (issue.pdf ?? '').startsWith('assets/');
+
+    Widget book(BuildContext context, PdfDocument? document) {
                 if (document == null) return const Center(child: CircularProgressIndicator());
                 final pages = document.pages;
                 if (pages.isEmpty) return Center(child: Text('الملف فاضي.', style: bodyStyle(Colors.white, 16)));
                 final ratio = pages.first.width / pages.first.height;
                 final total = pages.length;
+                _resume(total);
                 return Column(children: [
                   Expanded(
                     child: Padding(
                       padding: const EdgeInsets.all(12),
-                      child: LayoutBuilder(builder: (c, box) {
+                      child: Stack(fit: StackFit.expand, children: [LayoutBuilder(builder: (c, box) {
                         final spread = PageFlipView.shouldSpread(box.biggest, ratio);
                         return Center(
                           child: AspectRatio(
@@ -291,6 +315,13 @@ class _IssueBookScreenState extends State<IssueBookScreen> {
                               itemCount: total,
                               onPageChanged: (p) {
                                 if (p != _page) context.app.flipSound(); // صوت ورقة بتتقلّب
+                                context.app.saveLastPage(issue.n, p);
+                                if (!_ended && p >= total - 2) {
+                                  if (p == total - 1 || spread) {
+                                    _ended = true;
+                                    Analytics.track('read_end', issue: issue.n);
+                                  }
+                                }
                                 setState(() => _page = p);
                               },
                               itemBuilder: (c, i) => PdfPageView(document: document, pageNumber: i + 1, alignment: Alignment.center),
@@ -298,12 +329,71 @@ class _IssueBookScreenState extends State<IssueBookScreen> {
                           ),
                         );
                       }),
+                        if (_z > 0)
+                          ColoredBox(
+                            color: const Color(0xFF12281F),
+                            child: LayoutBuilder(builder: (c, box) {
+                              final w = box.maxWidth * const [1.0, 1.0, 1.6, 2.4][_z];
+                              return SingleChildScrollView(
+                                child: SingleChildScrollView(
+                                  scrollDirection: Axis.horizontal,
+                                  child: SizedBox(width: w, height: w / ratio, child: PdfPageView(key: ValueKey('z$_page/$_z'), document: document, pageNumber: _page + 1)),
+                                ),
+                              );
+                            }),
+                          ),
+                      ]),
                     ),
                   ),
                   _controls(context, total),
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: Wrap(spacing: 10, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                      IconButton(tooltip: 'تصغير', color: Colors.white, icon: const Icon(Icons.zoom_out), onPressed: _z > 0 ? () => setState(() => _z--) : null),
+                      IconButton(tooltip: 'تكبير', color: Colors.white, icon: const Icon(Icons.zoom_in), onPressed: _z < 3 ? () => setState(() => _z++) : null),
+                      IconButton(tooltip: 'الصور المصغرة', color: Colors.white, icon: const Icon(Icons.grid_view), onPressed: () => setState(() => _thumbs = !_thumbs)),
+                      LikeButton(issue: issue.n),
+                    ]),
+                  ),
+                  if (_thumbs)
+                    SizedBox(
+                      height: 96,
+                      child: ListView.builder(
+                        scrollDirection: Axis.horizontal,
+                        itemCount: total,
+                        itemBuilder: (c, i) => GestureDetector(
+                          onTap: () {
+                            _ctrl.jumpTo(i);
+                            setState(() => _page = i);
+                          },
+                          child: Container(
+                            width: 96 * ratio,
+                            margin: const EdgeInsets.all(4),
+                            decoration: BoxDecoration(border: Border.all(color: i == _page ? context.pal.y : Colors.transparent, width: 2)),
+                            child: PdfPageView(document: document, pageNumber: i + 1, maximumDpi: 72),
+                          ),
+                        ),
+                      ),
+                    ),
                 ]);
-              },
-            ),
+    }
+
+    return Scaffold(
+      backgroundColor: const Color(0xFF12281F),
+      appBar: AppBar(
+        backgroundColor: kDeepGreen,
+        foregroundColor: Colors.white,
+        title: Text('العدد ${arNum(issue.n)} · ${issue.title}'),
+        actions: [
+          IconButton(tooltip: 'نزّل الـPDF', icon: const Icon(Icons.file_download_outlined), onPressed: () => local ? downloadIssue(context, issue) : _launchIssuePdf(context, issue)),
+        ],
+      ),
+      body: local
+          ? PdfDocumentViewBuilder.asset(issue.pdf!, builder: book)
+          : !valid
+              ? Center(child: Text('رابط الملف مش صالح.', style: bodyStyle(Colors.white, 16)))
+              // preferRangeAccess: بينزّل أجزاء الصفحات المطلوبة بس بدل الملف كله
+              : PdfDocumentViewBuilder.uri(uri, preferRangeAccess: true, builder: book),
     );
   }
 }

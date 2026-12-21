@@ -241,7 +241,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         for (final i in kIssues.where((x) => x.out))
           Builder(builder: (context) {
-            final total = kPages[i.n]?.length ?? 0;
             final saved = app.lastPage(i.n) ?? 0;
             final started = saved > 0;
             return Padding(
@@ -253,7 +252,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text('العدد ${arNum(i.n)}: ${i.title}', style: bodyStyle(pal.fg, 17, w: FontWeight.w700, height: 1.6)),
-                    Text(started ? 'وقفت عند صفحة ${arNum(saved + 1)} من ${arNum(total)}' : 'لسه ما بدأتش القراءة', style: bodyStyle(pal.muted, 15, height: 1.6)),
+                    Text(started ? 'وقفت عند صفحة ${arNum(saved + 1)} ' : 'لسه ما بدأتش القراءة', style: bodyStyle(pal.muted, 15, height: 1.6)),
                   ]),
                 ),
                 const SizedBox(width: 10),

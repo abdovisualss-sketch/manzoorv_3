@@ -18,7 +18,6 @@ import 'screens/login_screen.dart';
 import 'screens/myths_screen.dart';
 import 'screens/notifications_screen.dart';
 import 'screens/profile_screen.dart';
-import 'screens/reader_screen.dart';
 import 'screens/settings_screen.dart';
 import 'screens/subscribed_screen.dart';
 import 'screens/glossary_screen.dart';
@@ -111,7 +110,7 @@ class ManzourApp extends StatelessWidget {
       case '/login':
         page = LoginScreen(next: s.arguments is String ? s.arguments as String : '/');
       case '/read':
-        page = ReaderScreen(args: s.arguments is ReaderArgs ? s.arguments as ReaderArgs : const ReaderArgs());
+        page = IssueReader(args: s.arguments is ReaderArgs ? s.arguments as ReaderArgs : const ReaderArgs());
       case '/why':
         page = const WhyScreen();
       case '/myths':
