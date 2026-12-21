@@ -940,6 +940,16 @@ class _Acct extends StatelessWidget {
 }
 
 // ===================== الفوتر =====================
+/// لوجو الجامعة ولوجو منظور جنب بعض (بيصغروا لوحدهم على الشاشات الضيقة)
+Widget _footerLogos(double logo, double uni) => FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        Image.asset('assets/images/university.png', height: uni, filterQuality: FilterQuality.medium, semanticLabel: 'كلية التربية، جامعة العاصمة'),
+        const SizedBox(width: 24),
+        Image.asset(kLogo, height: logo, semanticLabel: 'منظور'),
+      ]),
+    );
+
 class SiteFooter extends StatelessWidget {
   const SiteFooter({super.key});
   @override
@@ -952,9 +962,10 @@ class SiteFooter extends StatelessWidget {
         color: pal.g,
         padding: EdgeInsets.fromLTRB(20, 28, 20, 24 + MediaQuery.of(context).padding.bottom),
         child: Column(children: [
-          Image.asset(kLogo, height: 44, semanticLabel: 'منظور'),
+          _footerLogos(44, 56),
           const SizedBox(height: 8),
-          Text('كلية التربية · مشروع التخرج · العدد الأول · نوفمبر ٢٠٢٦', textAlign: TextAlign.center, style: bodyStyle(pal.cr, 14, height: 1.7)),
+          Text('كلية التربية · مشروع التخرج · العدد الأول', textAlign: TextAlign.center, style: bodyStyle(pal.cr, 14, height: 1.7)),
+          Text('© جميع الحقوق محفوظة لدى مجلة منظور', textAlign: TextAlign.center, style: bodyStyle(pal.cr, 14, height: 1.7)),
         ]),
       );
     }
@@ -972,7 +983,7 @@ class SiteFooter extends StatelessWidget {
         // اشتراك سريع بالإيميل في كل الصفحات
         ConstrainedBox(constraints: const BoxConstraints(maxWidth: 640), child: const SubscribeCard(compact: true, onDark: true)),
         const SizedBox(height: 36),
-        Image.asset(kLogo, height: 70, semanticLabel: 'منظور'),
+        _footerLogos(70, 92),
         const SizedBox(height: 12),
         Wrap(alignment: WrapAlignment.center, spacing: 18, runSpacing: 6, children: [
           link('تصفّح العدد', () => goTo(context, '/read', args: const ReaderArgs())),
@@ -989,7 +1000,8 @@ class SiteFooter extends StatelessWidget {
           link(u == null ? 'تسجيل الدخول' : 'ملفي الشخصي', () => goTo(context, u == null ? '/login' : '/profile')),
         ]),
         const SizedBox(height: 12),
-        Text('كلية التربية · مشروع التخرج · العدد الأول · نوفمبر ٢٠٢٦', textAlign: TextAlign.center, style: bodyStyle(pal.cr, 17.6, height: 1.95)),
+        Text('كلية التربية · مشروع التخرج · العدد الأول', textAlign: TextAlign.center, style: bodyStyle(pal.cr, 17.6, height: 1.95)),
+        Text('© جميع الحقوق محفوظة لدى مجلة منظور', textAlign: TextAlign.center, style: bodyStyle(pal.cr, 17.6, height: 1.95)),
       ]),
     );
   }
