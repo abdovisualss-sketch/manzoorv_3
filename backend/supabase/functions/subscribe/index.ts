@@ -1,22 +1,20 @@
 // POST /functions/v1/subscribe
-//   { email, topics: ["issue","activity","update"] }          → اشتراك (double opt-in: بيبعت إيميل تأكيد)
+//   { email, topics: ["issue","activity","update"] }          → اشتراك بيتفعّل على طول (من غير إيميل تأكيد)
 //   { action: "unsubscribe", email }                           → إلغاء، وبيتقبل بس لو المستخدم مسجّل دخول بنفس الإيميل
 // بيكتب في جدول subscribers بالـservice role، والتطبيق نفسه مش بيكتب فيه مباشرة.
 //
-// حدود الطلبات (تقدر تغيّر الرقم العام من سر MAX_CONFIRM_PER_DAY):
-//   - لكل IP:            ٥ طلبات اشتراك كل ١٠ دقايق  (و١٠ طلبات إلغاء كل ١٠ دقايق)
-//   - لكل إيميل:         إيميل تأكيد واحد كل دقيقة، وبحد أقصى ٣ كل ٢٤ ساعة
-//   - على الموقع كله:     ٢٠٠ إيميل تأكيد كل ٢٤ ساعة (يحمي حصة الإرسال عند المزوّد)
+// حدود الطلبات (تقدر تغيّر الرقم العام من سر MAX_NEW_SUBS_PER_DAY):
+//   - لكل IP:         ٥ طلبات اشتراك كل ١٠ دقايق  (و١٠ طلبات إلغاء كل ١٠ دقايق)
+//   - على الموقع كله:  ٢٠٠ اشتراك جديد كل ٢٤ ساعة (عشان محدش يملا القايمة بإيميلات وهمية)
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { corsHeaders, esc, json, tooMany } from "../_shared/http.ts";
-import { layout, sendMails } from "../_shared/mail.ts";
+import { corsHeaders, json, tooMany } from "../_shared/http.ts";
 import { clientIp, envInt, limit } from "../_shared/ratelimit.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const admin = createClient(SUPABASE_URL, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 const TOPICS = ["issue", "activity", "update"];
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-const MAX_CONFIRM_PER_DAY = envInt("MAX_CONFIRM_PER_DAY", 200);
+const MAX_NEW_SUBS_PER_DAY = envInt("MAX_NEW_SUBS_PER_DAY", 200);
 const TEN_MIN = 600;
 const DAY = 86400;
 
@@ -55,47 +53,22 @@ Deno.serve(async (req) => {
 
   const { data: existing } = await admin.from("subscribers").select("status, token").eq("email", email).maybeSingle();
   if (existing?.status === "active") {
-    // مشترك فعلًا: بنحدّث الأنواع بس (من غير إيميل تأكيد جديد)
+    // مشترك فعلًا: بنحدّث الأنواع بس
     await admin.from("subscribers").update({ topics }).eq("email", email);
     return json({ status: "active" });
   }
 
-  // من هنا هنبعت إيميل تأكيد: نطبّق حدود الإيميل والحد العام
-  const cooldown = await limit(admin, "confirm_cooldown", email, 1, 60);
-  if (!cooldown.ok) return tooMany(cooldown.retryAfter);
-  const perEmail = await limit(admin, "confirm_email", email, 3, DAY);
-  if (!perEmail.ok) return tooMany(perEmail.retryAfter);
-  const site = await limit(admin, "confirm_global", "all", MAX_CONFIRM_PER_DAY, DAY);
+  const site = await limit(admin, "sub_global", "all", MAX_NEW_SUBS_PER_DAY, DAY);
   if (!site.ok) return tooMany(site.retryAfter);
 
-  // لو لسه مستني تأكيد بنستخدم نفس الـtoken، عشان لينك أي إيميل قديم يفضل شغّال
-  const token = existing?.status === "pending" && existing.token ? existing.token : crypto.randomUUID();
+  // بنحافظ على الـtoken القديم عشان لينك «إلغاء الاشتراك» في أي إيميل قديم يفضل شغّال
+  const token = existing?.token ?? crypto.randomUUID();
   const { error } = await admin
     .from("subscribers")
-    .upsert({ email, topics, status: "pending", token }, { onConflict: "email" });
+    .upsert({ email, topics, status: "active", token, confirmed_at: new Date().toISOString() }, { onConflict: "email" });
   if (error) {
     console.error(error);
     return json({ error: "db" }, 500);
   }
-
-  const link = `${SUPABASE_URL}/functions/v1/confirm?token=${token}`;
-  try {
-    const result = await sendMails([{
-      to: email,
-      subject: "أكّد اشتراكك في مجلة منظور",
-      html: layout({
-        title: "أكّد اشتراكك",
-        body: `<p>دوس على الزرار تحت عشان نبدأ نبعتلك كل عدد أو نشاط جديد في «منظور».</p><p style="font-size:13px">لو ماطلبتش الاشتراك ده، تجاهل الرسالة وماحدش هيبعتلك حاجة.</p>`,
-        button: { label: "أكّد اشتراكي", url: esc(link) },
-      }),
-    }]);
-    // sendMails مش بترمي خطأ لو المزوّد رفض الرسالة، فلازم نفحص النتيجة بنفسنا
-    if (result.sent === 0) throw new Error("mail_rejected");
-  } catch (e) {
-    console.error(e);
-    // اشتراك جديد وإيميله ما اتبعتش: نمسحه عشان ما يفضلش «مستني تأكيد»
-    if (!existing) await admin.from("subscribers").delete().eq("email", email).eq("status", "pending");
-    return json({ error: "mail" }, 502);
-  }
-  return json({ status: "pending" });
+  return json({ status: "active" });
 });

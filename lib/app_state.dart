@@ -760,7 +760,8 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   // ---------- الاشتراك بالإيميل ----------
-  Subscription? get sub => _sub;
+  // أي اشتراك قديم لسه «pending» بنعتبره مش مشترك، عشان المستخدم يدوس «اشترك» فيتفعّل
+  Subscription? get sub => _sub?.status == 'pending' ? null : _sub;
 
   Future<String> subscribe(Subscription s) async {
     final st = await backend.subscribe(s);
@@ -777,33 +778,6 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
     _sub = null;
     await prefs.remove(_subKey);
     notifyListeners();
-  }
-
-  /// صفحة /subscribed بتناديها بعد ما المستخدم يدوس على لينك في الإيميل
-  Future<void> applyEmailLink(String status) async {
-    if (status == 'confirmed' && _sub != null) {
-      _sub = _sub!.copyWith(status: 'active');
-      await prefs.setString(_subKey, jsonEncode(_sub!.toJson()));
-    } else if (status == 'unsubscribed') {
-      _sub = null;
-      await prefs.remove(_subKey);
-    } else {
-      return;
-    }
-    notifyListeners();
-  }
-
-  // لما يرجع للتاب أو للتطبيق بعد ما يأكّد من الإيميل
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed && _sub?.status == 'pending') _reloadSubscription();
-  }
-
-  Future<void> _reloadSubscription() async {
-    await prefs.reload(); // التأكيد ممكن يكون اتحفظ من تاب تاني
-    _sub = Subscription.tryParse(prefs.getString(_subKey));
-    notifyListeners();
-    await refreshSubscription();
   }
 
   /// لو مسجّل دخول والسيرفر متوصّل: هات حالة اشتراكك الحقيقية (مثلًا بعد ما أكّدت من الإيميل)
