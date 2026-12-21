@@ -11,6 +11,14 @@ import '../widgets/common.dart';
 
 const _scale = ['غير موافق بشدة', 'غير موافق', 'محايد', 'موافق', 'موافق بشدة'];
 
+/// قوالب جاهزة: اضغط على القالب وعدّل الأسئلة قبل النشر
+const _templates = {
+  'رضا عن المجلة (موافقة)': 'تصميم المجلة جذاب\nلغة المقالات واضحة وسهلة\nالمحتوى أضاف لي معلومات جديدة عن الإعاقة\nالتنقل بين الصفحات سهل\nأنصح زملائي بقراءتها\n* إيه اقتراحاتك للعدد الجاي؟',
+  'تقييم من ١ إلى ٥': '# قيّم تصميم المجلة\n# قيّم جودة المحتوى\n# قيّم سهولة الاستخدام\n# تقييمك العام\n* إيه أكتر حاجة عجبتك؟',
+  'نعم / لا': 'هل قرأت العدد الأول؟ | نعم | لا\nهل غيّرت المجلة نظرتك للإعاقة؟ | نعم | إلى حد ما | لا\nهل تحب تشارك في العدد الجاي؟ | نعم | لا',
+  'تقييم نشاط أو محاضرة': 'أهداف النشاط كانت واضحة\nالوقت كان مناسب\nاستفدت من النشاط\n# تقييمك العام للنشاط\n* إيه اللي محتاج يتحسن؟',
+};
+
 class SurveysScreen extends StatefulWidget {
   const SurveysScreen({super.key});
   @override
@@ -52,6 +60,8 @@ class _S extends State<SurveysScreen> {
       for (final line in questions.text.split('\n').map((l) => l.trim()).where((l) => l.isNotEmpty))
         if (line.startsWith('*'))
           {'t': 'text', 'q': line.substring(1).trim()}
+        else if (line.startsWith('#'))
+          {'t': 'rate', 'q': line.substring(1).trim()}
         else if (line.contains('|'))
           {'t': 'choice', 'q': line.split('|').first.trim(), 'o': line.split('|').skip(1).map((o) => o.trim()).toList()}
         else
@@ -129,7 +139,12 @@ class _S extends State<SurveysScreen> {
 
   List<Widget> question(Pal pal, int i, Map q) {
     final head = Padding(padding: const EdgeInsets.only(top: 22, bottom: 8), child: Text('${arNum(i + 1)}. ${q['q']}', style: bodyStyle(pal.fg, 18, w: FontWeight.w700)));
-    final options = q['t'] == 'likert' ? _scale : (q['o'] as List? ?? []).cast<String>();
+    final numeric = q['t'] == 'likert' || q['t'] == 'rate';
+    final options = q['t'] == 'likert'
+        ? _scale
+        : q['t'] == 'rate'
+            ? [for (var n = 1; n <= 5; n++) arNum(n)]
+            : (q['o'] as List? ?? []).cast<String>();
     if (!results) {
       return [
         head,
@@ -140,8 +155,8 @@ class _S extends State<SurveysScreen> {
             for (var j = 0; j < options.length; j++)
               ChoiceChip(
                 label: Text(options[j]),
-                selected: answers['$i'] == (q['t'] == 'likert' ? j + 1 : options[j]),
-                onSelected: (_) => setState(() => answers['$i'] = q['t'] == 'likert' ? j + 1 : options[j]),
+                selected: answers['$i'] == (numeric ? j + 1 : options[j]),
+                onSelected: (_) => setState(() => answers['$i'] = numeric ? j + 1 : options[j]),
               ),
           ]),
       ];
@@ -151,16 +166,17 @@ class _S extends State<SurveysScreen> {
       return [head, for (final t in got) Text('• $t', style: bodyStyle(pal.fg, 15))];
     }
     String stats = '';
-    if (q['t'] == 'likert' && got.isNotEmpty) {
+    if (numeric && got.isNotEmpty) {
       final x = got.cast<num>();
       final m = x.reduce((a, b) => a + b) / x.length;
       final sd = x.length < 2 ? 0.0 : math.sqrt(_var(x));
-      stats = 'المتوسط ${m.toStringAsFixed(2)} | الانحراف المعياري ${sd.toStringAsFixed(2)} | الوزن النسبي ${(m * 20).round()}٪ | الاتجاه: ${_scale[((m - 1) / .8).floor().clamp(0, 4)]}';
+      stats = 'المتوسط ${m.toStringAsFixed(2)} | الانحراف المعياري ${sd.toStringAsFixed(2)} | الوزن النسبي ${(m * 20).round()}٪ ';
+      if (q['t'] == 'likert') stats += ' | الاتجاه: ${_scale[((m - 1) / .8).floor().clamp(0, 4)]}';
     }
     return [
       head,
       if (stats.isNotEmpty) Text(stats, style: bodyStyle(pal.muted, 14)),
-      for (var j = 0; j < options.length; j++) bar(pal, options[j], got.where((a) => a == (q['t'] == 'likert' ? j + 1 : options[j])).length, got.length),
+      for (var j = 0; j < options.length; j++) bar(pal, options[j], got.where((a) => a == (numeric ? j + 1 : options[j])).length, got.length),
     ];
   }
 
@@ -206,9 +222,19 @@ class _S extends State<SurveysScreen> {
                   if (owner) ...[
                     const SizedBox(height: 32),
                     Text('انشر استبيان جديد', style: headStyle(pal.fg, 22)),
+                    Wrap(spacing: 8, runSpacing: 8, children: [
+                      for (final t in _templates.entries)
+                        ActionChip(
+                          label: Text(t.key),
+                          onPressed: () {
+                            title.text = t.key;
+                            questions.text = t.value;
+                          },
+                        ),
+                    ]),
                     TextField(controller: title, decoration: const InputDecoration(labelText: 'عنوان الاستبيان')),
                     const SizedBox(height: 12),
-                    TextField(controller: questions, minLines: 6, maxLines: 14, decoration: const InputDecoration(border: OutlineInputBorder(), alignLabelWithHint: true, labelText: 'كل سؤال في سطر', helperText: 'عادي = مقياس خماسي، «سؤال | نعم | لا» = اختيارات، «* سؤال» = مقالي', helperMaxLines: 2)),
+                    TextField(controller: questions, minLines: 6, maxLines: 14, decoration: const InputDecoration(border: OutlineInputBorder(), alignLabelWithHint: true, labelText: 'كل سؤال في سطر', helperText: 'عادي = مقياس خماسي، «سؤال | نعم | لا» = اختيارات، «# سؤال» = تقييم ١–٥، «* سؤال» = مقالي', helperMaxLines: 2)),
                     const SizedBox(height: 12),
                     NBtn(label: 'نشر', loading: busy, onTap: busy ? null : () => run(publish)),
                   ],
