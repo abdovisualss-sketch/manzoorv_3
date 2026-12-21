@@ -79,7 +79,7 @@ Deno.serve(async (req) => {
 
   const link = `${SUPABASE_URL}/functions/v1/confirm?token=${token}`;
   try {
-    await sendMails([{
+    const r = await sendMails([{
       to: email,
       subject: "أكّد اشتراكك في مجلة منظور",
       html: layout({
@@ -88,6 +88,8 @@ Deno.serve(async (req) => {
         button: { label: "أكّد اشتراكي", url: esc(link) },
       }),
     }]);
+    // sendMails مبترميش استثناء لو Resend رفض الإرسال، فلازم نفحص النتيجة بنفسنا
+    if (r.failed > 0) return json({ error: "mail" }, 502);
   } catch (e) {
     console.error(e);
     return json({ error: "mail" }, 502);
