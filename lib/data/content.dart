@@ -202,7 +202,7 @@ const kTeam = <Member>[
 
 // الأعداد. لما عدد يطلع: غيّر out لـ true وحط cover و pdf، وضيف صفحاته في kPages.
 const kIssues = <Issue>[
-  Issue(n: 1, title: 'الاختلاف لا يعني العجز', date: 'نوفمبر ٢٠٢٦', cover: 'assets/images/cover.jpg', pdf: kIssue1Pdf, out: true),
+  Issue(n: 1, title: 'الاختلاف لا يعني العجز', date: '', cover: 'assets/images/cover.jpg', pdf: kIssue1Pdf, out: true),
   Issue(n: 2, title: 'الإعاقة البصرية والحركية', date: 'قريبًا'),
   Issue(n: 3, title: 'قريبًا', date: 'قريبًا'),
   Issue(n: 4, title: 'قريبًا', date: 'قريبًا'),

@@ -28,7 +28,7 @@ class HeroContent {
   final String coverUrl;
 
   static const defaults = HeroContent(
-    badge: 'العدد الأول · نوفمبر ٢٠٢٦',
+    badge: 'العدد الأول',
     title: 'الاختلاف *لا يعني* العجز.',
     subtitle: '«منظور» مجلة بتغيّر نظرة المجتمع للإعاقة: من الشفقة للفهم، ومن الحكم على الشخص للنظر في البيئة اللي حواليه.',
   );
@@ -42,7 +42,7 @@ class HeroContent {
 
     final cover = j['cover_url'];
     return HeroContent(
-      badge: s('badge', defaults.badge),
+      badge: s('badge', defaults.badge).replaceAll(' · نوفمبر ٢٠٢٦', ''), // لو الشارة القديمة محفوظة
       title: s('title', defaults.title),
       subtitle: s('subtitle', defaults.subtitle),
       coverUrl: cover is String ? cover.trim() : '',

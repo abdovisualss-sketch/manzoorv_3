@@ -274,7 +274,7 @@ class GuidedBrain implements NazzourBrain {
       b.write('لسه مفيش أعداد نزلت.');
     } else {
       final last = out.last;
-      b.write('آخر عدد نزل: العدد ${arNum(last.n)} «${last.title}» (${last.date}).');
+      b.write('آخر عدد نزل: العدد ${arNum(last.n)} «${last.title}»${last.date.isEmpty ? '' : ' (${last.date})'}.');
     }
     final next = soon.firstOrNull;
     if (next != null && next.title != 'قريبًا') {

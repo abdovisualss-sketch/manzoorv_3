@@ -96,7 +96,7 @@ class _IssueCard extends StatelessWidget {
     final head = [
       Kicker('العدد ${arNum(issue.n)}', center: true),
       Text(issue.title, textAlign: TextAlign.center, style: headStyle(pal.fg, 26.4, height: 1.45)),
-      Text(issue.date, textAlign: TextAlign.center, style: bodyStyle(pal.muted, 17.6)),
+      if (issue.date.isNotEmpty) Text(issue.date, textAlign: TextAlign.center, style: bodyStyle(pal.muted, 17.6)),
     ];
     if (!issue.out) {
       return DashedBox(
