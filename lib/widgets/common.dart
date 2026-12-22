@@ -14,6 +14,7 @@ import '../services/pdf.dart';
 import '../theme.dart';
 import 'fx.dart';
 import 'glossary_text.dart';
+import 'site_search.dart';
 import 'subscribe.dart';
 
 extension Ctx on BuildContext {
@@ -43,7 +44,7 @@ void goTo(BuildContext context, String route, {Object? args}) {
 }
 
 // الصفحات اللي إشعار (جهاز أو داخلي) يقدر يفتحها
-const _openable = {'/', '/read', '/issues', '/activities', '/download', '/why', '/myths', '/team', '/settings', '/notifications'};
+const _openable = {'/', '/read', '/issues', '/activities', '/download', '/why', '/myths', '/team', '/settings', '/notifications', '/surveys'};
 
 /// بيفتح صفحة من إشعار جهاز من غير BuildContext (عن طريق navKey بتاع التطبيق)
 void openRoute(NavigatorState nav, String? route, {int? issue}) {
@@ -74,6 +75,7 @@ String routeForPage(String page) => switch (page) {
       'notifications' => '/notifications',
       'users' => '/users',
       'glossary' => '/glossary',
+      'surveys' => '/surveys',
       _ => '/',
     };
 
@@ -638,7 +640,7 @@ class _SiteHeaderState extends State<SiteHeader> {
     final pal = context.pal;
     final w = context.vw;
     // مستويات العرض: كامل / قائمة منسدلة / موبايل
-    final wideNav = w >= 1000, compact = w <= 760;
+    final wideNav = w >= 1060, compact = w <= 760;
     // على الموبايل الجرس والحساب في الشريط السفلي، فمنكرّرهمش هنا والقائمة بتشيل الصفحات اللي فيه
     final tabs = ShellInfo.bottomBarOf(context);
     final menuItems = tabs ? [for (final it in _navItems) if (!const {'home', 'issues', 'activities'}.contains(it.page)) it, _glossaryItem, _downloadItem, _settingsItem] : <_NavItem>[..._navItems, _glossaryItem, _downloadItem];
@@ -671,6 +673,8 @@ class _SiteHeaderState extends State<SiteHeader> {
     );
 
     final tools = Row(mainAxisSize: MainAxisSize.min, children: [
+      IconCircle(icon: Icons.search, label: 'بحث', ink: ink, onTap: () => showSiteSearch(context)),
+      const SizedBox(width: 8),
       if (!tabs) ...[
         _BellButton(page: widget.page, ink: ink),
         if (!compact) ...[const SizedBox(width: 8), _ThemeButton(ink: ink)],

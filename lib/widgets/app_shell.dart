@@ -19,6 +19,7 @@ const _tabs = <_Tab>[
   _Tab('/', 'الرئيسية', Icons.home_outlined, Icons.home_rounded),
   _Tab('/issues', 'الأعداد', Icons.menu_book_outlined, Icons.menu_book_rounded),
   _Tab('/activities', 'الأنشطة', Icons.event_outlined, Icons.event_rounded),
+  _Tab('/surveys', 'الاستبيانات', Icons.poll_outlined, Icons.poll_rounded),
   _Tab('/notifications', 'الإشعارات', Icons.notifications_none_rounded, Icons.notifications_rounded),
   _Tab('/profile', 'حسابي', Icons.person_outline_rounded, Icons.person_rounded),
 ];
@@ -135,7 +136,7 @@ class _TabItem extends StatelessWidget {
               AnimatedContainer(
                 duration: const Duration(milliseconds: 260),
                 curve: kEase,
-                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
                 decoration: BoxDecoration(
                   color: active ? pal.y : alpha(ink, s.hover ? .14 : 0),
                   borderRadius: BorderRadius.circular(99),
@@ -149,11 +150,14 @@ class _TabItem extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 3),
-              Text(
-                tab.label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: bodyStyle(active ? (pal.glass ? pal.accent : pal.y) : ink, 12, w: active ? FontWeight.w700 : FontWeight.w500, height: 1.3),
+              // ٦ تابات: على الشاشات الضيقة الاسم بيصغر بدل ما يتقص
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  tab.label,
+                  maxLines: 1,
+                  style: bodyStyle(active ? (pal.glass ? pal.accent : pal.y) : ink, 12, w: active ? FontWeight.w700 : FontWeight.w500, height: 1.3),
+                ),
               ),
             ],
           ),

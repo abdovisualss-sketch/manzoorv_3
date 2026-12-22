@@ -1,0 +1,2 @@
+powershell -ExecutionPolicy Bypass -File installer\build.ps1
+flutter build apk --split-per-abi
