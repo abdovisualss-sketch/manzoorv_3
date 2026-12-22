@@ -71,7 +71,7 @@ const _cIssues = NzChip('issues', 'فين الأعداد؟');
 const _cInside = NzChip('inside', 'إيه جوه العدد الأول؟');
 const _cRead = NzChip('read', 'إزاي أقرا العدد؟');
 const _cDownload = NzChip('download', 'أنزّل الـPDF إزاي؟');
-const _cMyths = NzChip('myths', 'إيه «خدعولك فقالوا»؟');
+const _cMyths = NzChip('myths', 'إيه «خدعوك فقالوا»؟');
 const _cMythAgain = NzChip('myths', 'معتقد تاني');
 const _cActs = NzChip('activities', 'في أنشطة؟');
 const _cTeam = NzChip('team', 'مين الفريق؟');
@@ -135,7 +135,7 @@ class GuidedBrain implements NazzourBrain {
       _Topic('inside', ['جوه العدد', 'محتوي', 'ابواب', 'فهرس', 'فصول', 'فيه ايه', 'في العدد'], _inside),
       _Topic('read', ['اقرا', 'قراءه', 'قارئ', 'القارئ', 'اقلب', 'صفحات', 'اكمل قراءه'], _read),
       _Topic('download', ['pdf', 'تنزيل', 'نزل', 'تحميل', 'حمل', 'download'], _download),
-      _Topic('myths', ['خدعولك', 'معتقد', 'معتقدات', 'خرافه', 'خرافات', 'اشاعه', 'فقالوا', 'myth'], _myths),
+      _Topic('myths', ['خدعوك', 'خدعولك', 'معتقد', 'معتقدات', 'خرافه', 'خرافات', 'اشاعه', 'فقالوا', 'myth'], _myths),
       _Topic('activities', ['نشاط', 'انشطه', 'activity', 'تمرين', 'تجربه', 'ورقه وقلم'], _activities),
       _Topic('team', ['فريق', 'مين عمل', 'مين صمم', 'مين كتب', 'المصممين', 'الكتاب', 'اعضاء', 'team', 'مين وراكم'], _team),
       _Topic('news', ['جديد', 'اشعار', 'اشعارات', 'تنبيه', 'اخبار', 'حصل ايه'], _news),
@@ -176,7 +176,7 @@ class GuidedBrain implements NazzourBrain {
 
     // سؤال عن باب معيّن من العدد
     for (final c in kChapters) {
-      if (c.title.contains('خدعولك')) continue; // ده ليه موضوع لوحده (myths)
+      if (c.title.contains('خدعوك')) continue; // ده ليه موضوع لوحده (myths)
       if (q.contains(_norm(c.title))) return _chapter(c);
     }
 
@@ -201,7 +201,7 @@ class GuidedBrain implements NazzourBrain {
     final b = StringBuffer('أهلًا بيك في منظور! دي مجلة بتغيّر نظرتنا للإعاقة. هتلاقي هنا:');
     if (last != null) b.write('\n• العدد ${arNum(last.n)} «${last.title}»: تقراه صفحة صفحة أو تنزّله PDF.');
     b
-      ..write('\n• «خدعولك فقالوا»: جمل شائعة بنفكّكها ونوريك حقيقتها.')
+      ..write('\n• «خدعوك فقالوا»: جمل شائعة بنفكّكها ونوريك حقيقتها.')
       ..write('\n• أنشطة تجرّبها بنفسك.')
       ..write('\n• الفريق اللي عمل المجلة.')
       ..write('\n• حساب وإشعارات واشتراك بالإيميل، عشان كل جديد يوصلك.')
@@ -331,14 +331,14 @@ class GuidedBrain implements NazzourBrain {
     final list = a.mythsFor(issue);
     if (list.isEmpty) {
       return const NzReply(
-        'في «خدعولك فقالوا» بنفكّك الجمل الشائعة عن الإعاقة واحدة واحدة. بس مفيش معتقدات معروضة دلوقتي.',
+        'في «خدعوك فقالوا» بنفكّك الجمل الشائعة عن الإعاقة واحدة واحدة. بس مفيش معتقدات معروضة دلوقتي.',
         actions: [NzAction.go('افتح الصفحة', '/myths')],
         chips: [_cInside, _cMore],
       );
     }
     final m = list[_rnd.nextInt(list.length)];
     return NzReply(
-      'في «خدعولك فقالوا» بنفكّك الجمل الشائعة عن الإعاقة واحدة واحدة. خد دي مثلًا:\n\nبيقولوا: «${m.claim}»\nوالحقيقة: ${m.truth}',
+      'في «خدعوك فقالوا» بنفكّك الجمل الشائعة عن الإعاقة واحدة واحدة. خد دي مثلًا:\n\nبيقولوا: «${m.claim}»\nوالحقيقة: ${m.truth}',
       actions: [NzAction.go('افتح الصفحة', '/myths')],
       chips: const [_cMythAgain, _cActs, _cMore],
     );

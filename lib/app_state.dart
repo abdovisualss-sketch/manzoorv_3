@@ -531,7 +531,7 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
     notifyListeners();
   }
 
-  // ---------- معتقدات «خدعولك فقالوا» ----------
+  // ---------- معتقدات «خدعوك فقالوا» ----------
   final List<Myth> _dynMyths = []; // معتقدات اتضافت أو اتعدّلت أو اتخبّت من الأدمن (من قاعدة البيانات)
 
   /// إضافة وتعديل وحذف المعتقدات والصور للمشرف بس، ومحتاج سيرفر (Supabase)
