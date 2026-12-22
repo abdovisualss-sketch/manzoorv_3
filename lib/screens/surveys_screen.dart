@@ -131,13 +131,36 @@ class _S extends State<SurveysScreen> {
     return ids.length / (ids.length - 1) * (1 - items / total);
   }
 
+  /// متوسط كل محور (معيار) من أسئلة مقياس الموافقة
+  List<Widget> axisMeans(Pal pal, List qs) {
+    final byAxis = <String, List<num>>{};
+    for (var i = 0; i < qs.length; i++) {
+      final axis = qs[i]['a'] as String? ?? '';
+      if (axis.isEmpty || qs[i]['t'] != 'likert') continue;
+      for (final r in rows) {
+        final v = (r['answers'] as Map)['$i'];
+        if (v is num) byAxis.putIfAbsent(axis, () => []).add(v);
+      }
+    }
+    return [
+      for (final e in byAxis.entries)
+        Text('${e.key}: المتوسط ${(e.value.reduce((a, b) => a + b) / e.value.length).toStringAsFixed(2)} من ٥', style: bodyStyle(pal.fg, 16, w: FontWeight.w700)),
+    ];
+  }
+
   Widget bar(Pal pal, String label, int n, int all) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Text('$label: ${arNum(n)} (${arNum((all == 0 ? 0 : n * 100 / all).round())}٪)', style: bodyStyle(pal.fg, 15)),
         LinearProgressIndicator(value: all == 0 ? 0 : n / all, minHeight: 10, color: pal.coral, backgroundColor: pal.bgAlt),
       ]);
 
   List<Widget> question(Pal pal, int i, Map q) {
-    final head = Padding(padding: const EdgeInsets.only(top: 22, bottom: 8), child: Text('${arNum(i + 1)}. ${q['q']}', style: bodyStyle(pal.fg, 18, w: FontWeight.w700)));
+    final axis = q['a'] as String? ?? '';
+    final qs = open!['questions'] as List;
+    final newAxis = axis.isNotEmpty && (i == 0 || (qs[i - 1]['a'] ?? '') != axis);
+    final head = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      if (newAxis) Padding(padding: const EdgeInsets.only(top: 28), child: Text(axis, style: headStyle(pal.fg, 22))),
+      Padding(padding: const EdgeInsets.only(top: 22, bottom: 8), child: Text('${arNum(i + 1)}. ${q['q']}', style: bodyStyle(pal.fg, 18, w: FontWeight.w700))),
+    ]);
     final numeric = q['t'] == 'likert' || q['t'] == 'rate';
     final options = q['t'] == 'likert'
         ? _scale
@@ -190,7 +213,7 @@ class _S extends State<SurveysScreen> {
   @override
   Widget build(BuildContext context) {
     final pal = context.pal;
-    final owner = context.app.isOwner;
+    final owner = context.app.isStaff; // الإدارة والنتايج للرئيس والمشرفين، والباقي يجاوب بس
     final s = open;
     final showing = results && owner;
     final a = s != null && showing ? alphaCronbach(s['questions'] as List) : null;
@@ -207,7 +230,7 @@ class _S extends State<SurveysScreen> {
                 if (msg.isNotEmpty) Text(msg, style: bodyStyle(pal.accent, 16, w: FontWeight.w700)),
                 if (busy) const LinearProgressIndicator(),
                 if (s == null) ...[
-                  Text('الفرقة الأولى، تكنولوجيا التعليم، جامعة العاصمة ٢٠٢٦', style: bodyStyle(pal.muted, 15)),
+                  Text('الفرقة الرابعة، تكنولوجيا التعليم، جامعة العاصمة ٢٠٢٦/٢٠٢٧', style: bodyStyle(pal.muted, 15)),
                   for (final x in list)
                     Padding(
                       padding: const EdgeInsets.only(top: 14),
@@ -231,6 +254,7 @@ class _S extends State<SurveysScreen> {
                   if (owner) FormBuilder(onPublish: publish),
                 ] else ...[
                   if (showing) Text('عدد الردود: ${arNum(rows.length)}${a == null ? '' : ' | ألفا كرونباخ: ${a.toStringAsFixed(2)}'}', style: bodyStyle(pal.fg, 16)),
+                  if (showing) ...axisMeans(pal, s['questions'] as List),
                   for (var i = 0; i < (s['questions'] as List).length; i++) ...question(pal, i, (s['questions'] as List)[i] as Map),
                   const SizedBox(height: 24),
                   if (!results) NBtn(label: 'إرسال إجابتي', loading: busy, onTap: busy ? null : () => run(send)),

@@ -419,6 +419,9 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
   /// ده للعرض بس، والتحقق الحقيقي في قاعدة البيانات عند كل طلب.
   bool get isOwner => backend.remote && (user?.isOwner ?? false);
 
+  /// الرئيس أو مشرف
+  bool get isStaff => backend.remote && (user?.isAdmin ?? false);
+
   Future<List<ManagedUser>> loadUsers() => backend.listUsers();
   Future<void> setUserAdmin(String id, bool admin) => backend.setUserAdmin(id, admin);
   Future<void> deleteUser(String id) => backend.deleteUser(id);

@@ -1,5 +1,6 @@
 // محرر الاستبيان بأسلوب Google Forms: كل سؤال في كارت
 import 'package:material_ui/material_ui.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../theme.dart';
 import 'common.dart';
@@ -14,7 +15,17 @@ const _types = {
 };
 
 /// القوالب: «#» تقييم، «*» فقرة، «|» اختيارات، والباقي مقياس موافقة
+const _platform = 'معايير جودة المنصة';
+
 const _templates = {
+  _platform: '@سهولة الاستخدام\nأصل للصفحة اللي عايزها بسرعة\nأسماء الأقسام والأزرار واضحة\nالبحث بيوصلني للنتيجة المطلوبة\nأقدر أستخدم المنصة من غير مساعدة\n'
+      '@التصميم والواجهة\nتصميم المنصة متناسق وجذاب\nالخطوط مريحة في القراءة\nالألوان واضحة ومريحة للعين\nالشكل مناسب على الشاشة اللي بستخدمها\n'
+      '@جودة المحتوى\nالمعلومات دقيقة وموثوقة\nاللغة بسيطة ومفهومة\nالمحتوى مرتبط بموضوع المجلة\nالمحتوى أضاف لي جديد\n'
+      '@الإتاحة\nأدوات الإتاحة سهل أوصلها\nحجم النص والتباين مناسبين لي\nالمنصة مناسبة لذوي الإعاقة\nقاموس المصطلحات ساعدني على الفهم\n'
+      '@الأداء التقني\nالصفحات بتفتح بسرعة\nالأزرار والروابط شغالة من غير أخطاء\nالمنصة ثابتة ومش بتقفل فجأة\nالإشعارات بتوصل في وقتها\n'
+      '@التفاعل والأنشطة\nتعليمات الأنشطة واضحة\nالأنشطة ساعدتني أطبّق اللي قرأته\nالتفاعل مع المنصة ممتع\n'
+      '@الرضا العام\nأنا راضي عن المنصة بشكل عام\nهرجع أستخدم المنصة تاني\nهرشّح المنصة لزمايلي\n'
+      '@آراء مفتوحة\n* إيه أكتر حاجة عجبتك في المنصة؟\n* إيه المشكلة اللي قابلتك أو الاقتراح اللي عندك؟',
   'رضا عن المجلة': 'تصميم المجلة جذاب\nلغة المقالات واضحة\nالمحتوى أضاف لي معلومات جديدة\n* إيه اقتراحاتك للعدد الجاي؟',
   'تقييم من ١ إلى ٥': '# قيّم تصميم المجلة\n# قيّم جودة المحتوى\n# تقييمك العام\n* إيه أكتر حاجة عجبتك؟',
   'نعم / لا': 'هل قرأت العدد الأول؟|نعم|لا\nهل تحب تشارك في العدد الجاي؟|نعم|لا',
@@ -26,6 +37,24 @@ Map<String, dynamic> _parse(String l) {
   final p = l.split('|');
   return p.length > 1 ? {'t': 'choice', 'q': p.first, 'o': p.sublist(1), 'r': true} : {'t': 'likert', 'q': l, 'r': true};
 }
+
+List<Map<String, dynamic>> _fromText(String text) {
+  var axis = '';
+  final out = <Map<String, dynamic>>[];
+  for (final l in text.split('\n')) {
+    if (l.startsWith('@')) {
+      axis = l.substring(1);
+    } else {
+      out.add({..._parse(l), if (axis.isNotEmpty) 'a': axis});
+    }
+  }
+  return out;
+}
+
+/// نسخة مستقلة عشان التعديل في المحرر ميغيرش القالب المحفوظ
+List<Map<String, dynamic>> _copy(List list) => [
+      for (final q in list) {...(q as Map).cast<String, dynamic>(), if (q['o'] != null) 'o': [...q['o'] as List]},
+    ];
 
 Map<String, dynamic> _blank() => {'t': 'choice', 'q': '', 'o': ['خيار ١', 'خيار ٢'], 'r': false};
 
@@ -41,6 +70,61 @@ class _F extends State<FormBuilder> {
   var items = <Map<String, dynamic>>[_blank()];
   String error = '';
   bool saving = false;
+
+  final saved = <String, List>{}; // القوالب اللي المشرفين حفظوها أو عدّلوها
+
+  SupabaseQueryBuilder get _table => Supabase.instance.client.from('survey_templates');
+
+  @override
+  void initState() {
+    super.initState();
+    _loadTemplates();
+  }
+
+  Future<void> _loadTemplates() async {
+    try {
+      final rows = await _table.select();
+      if (!mounted) return;
+      setState(() {
+        saved.clear();
+        for (final r in rows) {
+          saved[r['name'] as String] = r['questions'] as List;
+        }
+      });
+    } catch (_) {
+      if (mounted) setState(() => error = 'القوالب المحفوظة ما اتحملتش. اتأكد إنك شغّلت ملف SQL.');
+    }
+  }
+
+  void _use(String name, List<Map<String, dynamic>> questions) => setState(() {
+        title.text = name;
+        items = questions;
+        error = '';
+      });
+
+  Future<void> _saveTemplate() async {
+    final name = title.text.trim();
+    if (name.isEmpty || items.isEmpty) {
+      setState(() => error = 'اكتب اسم القالب في خانة العنوان، وسيب فيه سؤال على الأقل');
+      return;
+    }
+    try {
+      await _table.upsert({'name': name, 'questions': items});
+      await _loadTemplates();
+      if (mounted) showToast(context, 'القالب اتحفظ');
+    } catch (_) {
+      if (mounted) setState(() => error = 'القالب ما اتحفظش. اتأكد من الصلاحية وملف SQL.');
+    }
+  }
+
+  Future<void> _deleteTemplate(String name) async {
+    try {
+      await _table.delete().eq('name', name);
+      await _loadTemplates();
+    } catch (_) {
+      if (mounted) setState(() => error = 'القالب ما اتمسحش');
+    }
+  }
 
   bool _hasOptions(Map q) => q['t'] == 'choice' || q['t'] == 'check';
 
@@ -74,6 +158,7 @@ class _F extends State<FormBuilder> {
         radius: 14,
         shadowColor: pal.y,
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          TextFormField(initialValue: q['a'] as String? ?? '', onChanged: (v) => q['a'] = v.trim(), decoration: const InputDecoration(labelText: 'المحور (المعيار)')),
           TextFormField(initialValue: q['q'] as String, onChanged: (v) => q['q'] = v, decoration: const InputDecoration(labelText: 'السؤال', filled: true)),
           DropdownButton<String>(
             value: q['t'] as String,
@@ -114,19 +199,17 @@ class _F extends State<FormBuilder> {
       Text('انشر استبيان جديد', style: headStyle(pal.fg, 22)),
       Wrap(spacing: 8, runSpacing: 8, children: [
         for (final t in _templates.entries)
-          ActionChip(
-            label: Text(t.key),
-            onPressed: () => setState(() {
-              title.text = t.key;
-              items = t.value.split('\n').map(_parse).toList();
-            }),
-          ),
+          if (!saved.containsKey(t.key)) ActionChip(label: Text(t.key), onPressed: () => _use(t.key, _fromText(t.value))),
+        for (final t in saved.entries)
+          InputChip(label: Text(t.key), onPressed: () => _use(t.key, _copy(t.value)), onDeleted: () => _deleteTemplate(t.key), deleteButtonTooltipMessage: 'مسح القالب المحفوظ'),
       ]),
       TextField(controller: title, style: headStyle(pal.fg, 24), decoration: const InputDecoration(labelText: 'عنوان النموذج')),
       for (var i = 0; i < items.length; i++) card(pal, i),
       const SizedBox(height: 12),
       NBtn(label: 'إضافة سؤال', icon: Icons.add_circle_outline, kind: BtnKind.outline, onTap: () => setState(() => items.add(_blank()))),
       if (error.isNotEmpty) Text(error, style: bodyStyle(pal.accent, 15, w: FontWeight.w700)),
+      const SizedBox(height: 12),
+      NBtn(label: 'حفظ كقالب', icon: Icons.bookmark_add_outlined, kind: BtnKind.outline, onTap: _saveTemplate),
       const SizedBox(height: 12),
       NBtn(label: 'نشر', loading: saving, onTap: saving ? null : publish),
     ]);

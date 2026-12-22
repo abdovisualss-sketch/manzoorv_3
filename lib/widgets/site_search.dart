@@ -70,7 +70,7 @@ class _SearchDialogState extends State<_SearchDialog> {
   Widget build(BuildContext context) {
     final pal = context.pal;
     final q = normalizeArabic(_q.trim());
-    final hits = q.isEmpty ? widget.items.take(_pages.length).toList() : _items.where((h) => normalizeArabic('${h.title} ${h.kind} ${h.extra}').contains(q)).take(30).toList();
+    final hits = q.isEmpty ? widget.items.where((h) => h.kind == 'صفحة').toList() : _items.where((h) => normalizeArabic('${h.title} ${h.kind} ${h.extra}').contains(q)).take(30).toList();
 
     return Dialog(
       backgroundColor: pal.card,
