@@ -964,7 +964,7 @@ class SiteFooter extends StatelessWidget {
         child: Column(children: [
           _footerLogos(44, 56),
           const SizedBox(height: 8),
-          Text('كلية التربية · مشروع التخرج · العدد الأول', textAlign: TextAlign.center, style: bodyStyle(pal.cr, 14, height: 1.7)),
+          Text('كلية التربية · مشروع التخرج · عمل الفرقة الرابعة دفعة ٢٠٢٦/٢٠٢٧', textAlign: TextAlign.center, style: bodyStyle(pal.cr, 14, height: 1.7)),
           Text('© جميع الحقوق محفوظة لدى مجلة منظور', textAlign: TextAlign.center, style: bodyStyle(pal.cr, 14, height: 1.7)),
         ]),
       );
@@ -1000,7 +1000,7 @@ class SiteFooter extends StatelessWidget {
           link(u == null ? 'تسجيل الدخول' : 'ملفي الشخصي', () => goTo(context, u == null ? '/login' : '/profile')),
         ]),
         const SizedBox(height: 12),
-        Text('كلية التربية · مشروع التخرج · العدد الأول', textAlign: TextAlign.center, style: bodyStyle(pal.cr, 17.6, height: 1.95)),
+        Text('كلية التربية · مشروع التخرج · عمل الفرقة الرابعة دفعة ٢٠٢٦/٢٠٢٧', textAlign: TextAlign.center, style: bodyStyle(pal.cr, 17.6, height: 1.95)),
         Text('© جميع الحقوق محفوظة لدى مجلة منظور', textAlign: TextAlign.center, style: bodyStyle(pal.cr, 17.6, height: 1.95)),
       ]),
     );
