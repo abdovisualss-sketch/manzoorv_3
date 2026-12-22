@@ -1,4 +1,7 @@
 // محرر الاستبيان بأسلوب Google Forms: كل سؤال في كارت
+import 'dart:convert';
+
+import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -126,6 +129,34 @@ class _F extends State<FormBuilder> {
     }
   }
 
+  bool importing = false;
+
+  /// بيقرا ملف Word بالذكاء الاصطناعي ويحط أسئلته في المحرر للمراجعة قبل النشر
+  Future<void> _importWord() async {
+    try {
+      final f = await FilePicker.pickFile(type: FileType.custom, allowedExtensions: const ['docx']);
+      if (f == null || !mounted) return;
+      setState(() {
+        importing = true;
+        error = '';
+      });
+      final bytes = await f.readAsBytes();
+      if (bytes.length > 2 * 1024 * 1024) {
+        if (mounted) setState(() => error = 'الملف كبير. أقصى حجم ٢ ميجا.');
+        return;
+      }
+      final r = await Supabase.instance.client.functions.invoke('import-survey', body: {'file': base64Encode(bytes)});
+      final data = r.data as Map;
+      if (!mounted) return;
+      _use(data['title'] as String, _copy(data['questions'] as List));
+      showToast(context, 'اتقرا الملف. راجع الأسئلة وبعدين انشر.');
+    } catch (e) {
+      if (mounted) setState(() => error = 'الملف ما اتقراش: $e');
+    } finally {
+      if (mounted) setState(() => importing = false);
+    }
+  }
+
   bool _hasOptions(Map q) => q['t'] == 'choice' || q['t'] == 'check';
 
   Future<void> publish() async {
@@ -203,6 +234,8 @@ class _F extends State<FormBuilder> {
         for (final t in saved.entries)
           InputChip(label: Text(t.key), onPressed: () => _use(t.key, _copy(t.value)), onDeleted: () => _deleteTemplate(t.key), deleteButtonTooltipMessage: 'مسح القالب المحفوظ'),
       ]),
+      const SizedBox(height: 12),
+      NBtn(label: 'استيراد من ملف Word', icon: Icons.upload_file_outlined, kind: BtnKind.outline, loading: importing, onTap: importing ? null : _importWord),
       TextField(controller: title, style: headStyle(pal.fg, 24), decoration: const InputDecoration(labelText: 'عنوان النموذج')),
       for (var i = 0; i < items.length; i++) card(pal, i),
       const SizedBox(height: 12),
