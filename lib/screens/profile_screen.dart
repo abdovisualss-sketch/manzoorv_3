@@ -171,14 +171,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
       return SiteScaffold(
         page: 'profile',
         children: [
-          const PageHero(
-            kicker: 'حسابك',
-            title: 'ادخل على *ملفك*',
-            body: 'سجّل دخولك عشان تكمّل قراءتك من آخر صفحة وصلتلها، وتظبط بياناتك واشتراكك.',
-            fan: ['assets/images/cover.jpg', 'assets/images/c1.jpg', 'assets/images/c5.jpg'],
-          ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(0, 44, 0, 84),
+            padding: EdgeInsets.fromLTRB(0, 24, 0, pal.glass ? 0 : 24),
             child: W(
               child: Center(
                 child: ConstrainedBox(
@@ -195,6 +189,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ),
             ),
           ),
+          const PageHero(
+            kicker: 'حسابك',
+            title: 'ادخل على *ملفك*',
+            body: 'سجّل دخولك عشان تكمّل قراءتك من آخر صفحة وصلتلها، وتظبط بياناتك واشتراكك.',
+            fan: ['assets/images/cover.jpg', 'assets/images/c1.jpg', 'assets/images/c5.jpg'],
+          ),
+          const SizedBox(height: 48),
         ],
       );
     }
