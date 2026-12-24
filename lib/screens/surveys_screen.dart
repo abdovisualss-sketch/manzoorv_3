@@ -85,16 +85,23 @@ class _S extends State<SurveysScreen> {
         return;
       }
     }
+    final key = 'survey_${open!['id']}_${context.app.user?.email}';
     await db.from('survey_responses').insert({'survey_id': open!['id'], 'answers': answers});
     final p = await SharedPreferences.getInstance();
-    await p.setBool('survey_${open!['id']}', true);
+    await p.setBool(key, true);
     open = null;
     msg = 'شكرًا، إجابتك وصلت';
   }
 
   Future<void> start(Map<String, dynamic> s) async {
+    // الإجابة للمسجّلين بس: الزائر يروح يسجّل ويرجع للاستبيانات
+    if (context.app.user == null) {
+      goTo(context, '/login', args: '/surveys');
+      return;
+    }
+    final key = 'survey_${s['id']}_${context.app.user!.email}';
     final p = await SharedPreferences.getInstance();
-    if (p.getBool('survey_${s['id']}') ?? false) {
+    if (p.getBool(key) ?? false) {
       msg = 'أنت جاوبت على الاستبيان ده قبل كده';
       return;
     }
@@ -147,6 +154,28 @@ class _S extends State<SurveysScreen> {
         Text('${e.key}: المتوسط ${(e.value.reduce((a, b) => a + b) / e.value.length).toStringAsFixed(2)} من ٥', style: bodyStyle(pal.fg, 16, w: FontWeight.w700)),
     ];
   }
+
+  /// أقل ٣ بنود في المتوسط: ابدأ التظبيط بيها
+  List<Widget> weakest(Pal pal, List qs) {
+    final m = <MapEntry<String, double>>[];
+    for (var i = 0; i < qs.length; i++) {
+      if (qs[i]['t'] != 'likert' && qs[i]['t'] != 'rate') continue;
+      final x = [for (final r in rows) if ((r['answers'] as Map)['$i'] is num) (r['answers'] as Map)['$i'] as num];
+      if (x.isNotEmpty) m.add(MapEntry(qs[i]['q'] as String, x.reduce((a, b) => a + b) / x.length));
+    }
+    m.sort((a, b) => a.value.compareTo(b.value));
+    return [
+      if (m.isNotEmpty) Text('أقل ٣ بنود (ابدأ بيها)', style: headStyle(pal.fg, 20)),
+      for (final e in m.take(3)) Text('• ${e.key}: ${e.value.toStringAsFixed(2)} من ٥', style: bodyStyle(pal.fg, 15)),
+    ];
+  }
+
+  /// اللي جاوبوا (الاسم والإيميل بيتسجلوا من backend/survey_people.sql)
+  List<Widget> people(Pal pal) => [
+        if (rows.isNotEmpty) Text('اللي جاوبوا', style: headStyle(pal.fg, 20)),
+        for (final r in rows)
+          SelectableText('• ${r['user_name'] ?? 'زائر'}  ${r['user_email'] ?? ''}  ${'${r['created_at'] ?? ''}'.split('T').first}', style: bodyStyle(pal.fg, 15)),
+      ];
 
   Widget bar(Pal pal, String label, int n, int all) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Text('$label: ${arNum(n)} (${arNum((all == 0 ? 0 : n * 100 / all).round())}٪)', style: bodyStyle(pal.fg, 15)),
@@ -241,7 +270,7 @@ class _S extends State<SurveysScreen> {
                           Text(x['title'] as String, style: bodyStyle(pal.fg, 18, w: FontWeight.w700)),
                           if (x['is_open'] != true) Text('(الردود مقفولة)', style: bodyStyle(pal.muted, 14)),
                           if (owner) NBtn(label: 'مسح', icon: Icons.delete_outline, small: true, kind: BtnKind.outline, onTap: busy ? null : () => run(() => remove(x))),
-                          if (x['is_open'] == true) NBtn(label: 'ابدأ', small: true, onTap: busy ? null : () => run(() => start(x))),
+                          if (x['is_open'] == true) NBtn(label: context.app.user == null ? 'سجّل دخولك وجاوب' : 'ابدأ', small: true, onTap: busy ? null : () => run(() => start(x))),
                           if (owner) NBtn(label: 'النتائج', small: true, kind: BtnKind.outline, onTap: busy ? null : () => run(() => showResults(x))),
                           if (owner)
                             NBtn(label: x['is_open'] == true ? 'قفل الردود' : 'فتح الردود', small: true, kind: BtnKind.outline, onTap: () => run(() async {
@@ -255,6 +284,9 @@ class _S extends State<SurveysScreen> {
                 ] else ...[
                   if (showing) Text('عدد الردود: ${arNum(rows.length)}${a == null ? '' : ' | ألفا كرونباخ: ${a.toStringAsFixed(2)}'}', style: bodyStyle(pal.fg, 16)),
                   if (showing) ...axisMeans(pal, s['questions'] as List),
+                  if (showing) ...weakest(pal, s['questions'] as List),
+                  if (showing) ...people(pal),
+                  if (!results && context.app.user != null) Text('اسمك وإيميلك بيتسجلوا مع إجابتك', style: bodyStyle(pal.muted, 14)),
                   for (var i = 0; i < (s['questions'] as List).length; i++) ...question(pal, i, (s['questions'] as List)[i] as Map),
                   const SizedBox(height: 24),
                   if (!results) NBtn(label: 'إرسال إجابتي', loading: busy, onTap: busy ? null : () => run(send)),
